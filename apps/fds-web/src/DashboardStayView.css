@@ -86,7 +86,7 @@
 .sv-draft{position:relative;z-index:2;margin:5px 2px;border:2px dashed var(--gold);border-radius:6px;padding:2px 8px;display:grid;align-content:center;overflow:hidden;white-space:nowrap;background:#fff8e6;color:#7a5a12;pointer-events:none;min-width:0}
 .sv-draft strong{font-size:11px;overflow:hidden;text-overflow:ellipsis}.sv-draft small{font-size:9px;opacity:.85}
 .sv-legend i.draft{background:#fff8e6;border:1px dashed var(--gold)}
-.sv-walkin{padding:16px;display:grid;gap:10px;border-top:3px solid var(--gold);scroll-margin:16px 0 88px}
+.sv-walkin{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border-top:3px solid var(--gold);scroll-margin:16px 0 88px}
 .sv-walkin-head{display:flex;justify-content:space-between;align-items:center}.sv-walkin-head h2{margin:0;font-size:15px}.sv-walkin-head .close{position:static;padding:0 4px;min-height:auto}
 .sv-walkin-room{margin:0;font-size:12px;display:grid;gap:2px}.sv-walkin-room small{color:var(--muted);font-size:10px}
 .sv-walkin label{font-size:10px;margin:0}.sv-walkin input,.sv-walkin select{margin-top:4px}

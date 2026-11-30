@@ -1,13 +1,13 @@
 // Follow-up question and page action for every reply. Fixed text only: the model never writes these.
 // followUp = one relevant next question (client request: "would you like to book?") plus buttons.
-//   button type 'select_stay': the page selects these dates on the Booking page (staff still press Continue; nothing is booked).
+//   button type 'select_stay': the page opens a new booking on the dashboard with these dates (staff still check it and press Save booking; nothing is booked).
 //   button type 'ask': the popup sends this English question again, with the reply language forced to the current one.
 // action = the same select_stay instruction, sent automatically when an availability question can be answered.
 // The Malay and Mandarin wording was drafted by AI and needs a native reader.
 
 const T = {
   en: {
-    book: 'Would you like to book it? I can select these dates on the Booking page, and you press Continue.',
+    book: 'Would you like to book it? I can open a new booking on the dashboard with these dates, and you check it and press Save booking.',
     none: 'Would you like to try other dates or another room type?',
     roomInfo: 'Would you like to check availability for a stay? For example: 25-30 Nov.',
     lookupOne: 'Would you like to look up one of these bookings? Type its reference (for example R-ABC123) or the guest name.',
@@ -17,7 +17,7 @@ const T = {
     select: 'Select these dates', arrivals: 'Arrivals today', departures: 'Departures today', unpaid: 'Unpaid bookings', capacity: 'Room capacity', cancelBtn: 'Can it be cancelled?',
   },
   ms: {
-    book: 'Adakah anda mahu menempahnya? Saya boleh memilih tarikh ini di halaman Booking, dan anda menekan Continue.',
+    book: 'Adakah anda mahu menempahnya? Saya boleh membuka tempahan baharu di papan pemuka dengan tarikh ini, dan anda semak lalu tekan Save booking.',
     none: 'Adakah anda mahu mencuba tarikh lain atau jenis bilik lain?',
     roomInfo: 'Adakah anda mahu menyemak ketersediaan untuk satu penginapan? Contoh: 25-30 Nov.',
     lookupOne: 'Adakah anda mahu menyemak salah satu tempahan ini? Taip rujukan tempahan (contoh R-ABC123) atau nama tetamu.',
@@ -27,7 +27,7 @@ const T = {
     select: 'Pilih tarikh ini', arrivals: 'Ketibaan hari ini', departures: 'Daftar keluar hari ini', unpaid: 'Tempahan belum dibayar', capacity: 'Kapasiti bilik', cancelBtn: 'Boleh dibatalkan?',
   },
   zh: {
-    book: '需要预订吗？我可以在 Booking 页面选好这些日期，由您按 Continue 继续。',
+    book: '需要预订吗？我可以在仪表板上用这些日期打开新预订，由您检查后按 Save booking。',
     none: '要试试其他日期或其他房型吗？',
     roomInfo: '要查询某段住宿的空房情况吗？例如：25-30 Nov。',
     lookupOne: '要查询其中一个预订吗？请输入预订编号（例如 R-ABC123）或客人姓名。',
