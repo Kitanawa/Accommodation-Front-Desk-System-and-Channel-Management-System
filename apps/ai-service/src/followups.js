@@ -15,7 +15,7 @@ const T = {
     cancelQ: 'Would you like to check whether this booking can be cancelled?',
     generic: 'Would you like to check room availability? For example: 25-30 Nov.',
     select: 'Select these dates', arrivals: 'Arrivals today', departures: 'Departures today', unpaid: 'Unpaid bookings', capacity: 'Room capacity', cancelBtn: 'Can it be cancelled?',
-    toClean: 'Rooms to clean', summaryBtn: 'Today’s summary', more: 'Choose one below for more detail.',
+    toClean: 'Rooms to clean', summaryBtn: 'Today’s summary', more: 'Choose one below for more detail.', inHouseBtn: 'Who is staying',
   },
   ms: {
     book: 'Adakah anda mahu menempahnya? Saya boleh memilih tarikh ini di halaman Booking, dan anda menekan Continue.',
@@ -26,7 +26,7 @@ const T = {
     cancelQ: 'Adakah anda mahu menyemak sama ada tempahan ini boleh dibatalkan?',
     generic: 'Adakah anda mahu menyemak ketersediaan bilik? Contoh: 25-30 Nov.',
     select: 'Pilih tarikh ini', arrivals: 'Ketibaan hari ini', departures: 'Daftar keluar hari ini', unpaid: 'Tempahan belum dibayar', capacity: 'Kapasiti bilik', cancelBtn: 'Boleh dibatalkan?',
-    toClean: 'Bilik untuk dibersihkan', summaryBtn: 'Ringkasan hari ini', more: 'Pilih salah satu di bawah untuk butiran lanjut.',
+    toClean: 'Bilik untuk dibersihkan', summaryBtn: 'Ringkasan hari ini', more: 'Pilih salah satu di bawah untuk butiran lanjut.', inHouseBtn: 'Siapa yang menginap',
   },
   zh: {
     book: '需要预订吗？我可以在 Booking 页面选好这些日期，由您按 Continue 继续。',
@@ -37,7 +37,7 @@ const T = {
     cancelQ: '要查看这个预订是否可以取消吗？',
     generic: '要查询房间空房情况吗？例如：25-30 Nov。',
     select: '选择这些日期', arrivals: '今天入住', departures: '今天退房', unpaid: '未付款预订', capacity: '房间容量', cancelBtn: '可以取消吗？',
-    toClean: '待清洁房间', summaryBtn: '今日概览', more: '请选择下方的一项查看详细信息。',
+    toClean: '待清洁房间', summaryBtn: '今日概览', more: '请选择下方的一项查看详细信息。', inHouseBtn: '在住客人',
   },
 };
 
@@ -80,6 +80,7 @@ export function buildFollowUp(lang, { req, problem, ctx = {}, tdy }) {
     case 'occupancy': return { text: t.more, buttons: [ask(t.summaryBtn, "today's summary"), ask(t.toClean, 'rooms to clean')] };
     case 'rooms_to_clean': return { text: t.more, buttons: [ask(t.summaryBtn, "today's summary"), ask(t.arrivals, 'arrivals today')] };
     case 'in_house': return { text: t.more, buttons: [ask(t.arrivals, 'arrivals today'), ask(t.departures, 'departures today'), ask(t.summaryBtn, "today's summary")] };
+    case 'room_occupant': return { text: t.more, buttons: [ask(t.inHouseBtn, 'who is staying'), ask(t.summaryBtn, "today's summary")] };
     default: return generic;
   }
 }

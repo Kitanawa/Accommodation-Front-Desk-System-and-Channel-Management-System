@@ -15,6 +15,7 @@ import { friendly } from './friendly.js';
 import { guardTask, taskReply, taskAction, taskFollowUp, checkTaskRoom, cleanRoomList } from './roomtask.js';
 import * as B from './briefing.js';
 import * as D from './daylists.js';
+import * as R from './roomday.js';
 import { applyGuestName } from './guestname.js';
 
 // Room type names come from the browser, so they are cleaned before they go into a prompt.
@@ -139,6 +140,16 @@ async function dataReply(req, L, lang, { q, propertyId, tdy, ctx = {} }) {
       const rows = req.booking_ref ? await F.bookingByRef(q, propertyId, req.booking_ref) : await F.bookingsByGuest(q, propertyId, req.guest_name);
       return rows.length ? rows.map((r) => bookingLine(L, lang, r)).join('\n') : L.notFound(req.booking_ref || req.guest_name);
     }
+    case 'room_occupant': {
+      if (!req.room_number) return L.needRoomNo;
+      if (req.from && !isValidIso(req.from)) return L.badDates();
+      if (req.from && req.to && diffDays(req.from, req.to) > 1) return L.oneDate();
+      if (!(await R.roomExists(q, propertyId, req.room_number))) return L.noSuchRoom(req.room_number);
+      const day = req.from || tdy;
+      const rows = await R.roomOn(q, propertyId, req.room_number, day, tdy);
+      const when = fmtDate(lang, day);
+      return rows.length ? list(L.roomOccupantHeader(req.room_number, when), rows) : L.roomOccupantNone(req.room_number, when);
+    }
     case 'in_house': {
       const rows = await D.inHouse(q, propertyId);
       return rows.length ? list(L.inHouseHeader(rows.length), rows) : L.inHouseNone;
@@ -192,7 +203,7 @@ export async function handleChat(message, { roomTypes = [], now, cookie, lang: f
   if (!problem) {
     const needsData = ['availability', 'room_info', 'arrivals', 'departures', 'unpaid', 'booking_lookup', 'cancel_check', 'room_occupant', 'extend_check', 'daily_summary', 'occupancy', 'rooms_to_clean', 'in_house'].includes(req.intent);
     if (needsData && q && identity) {
-      try { reply = await dataReply(req, L, lang, { q, propertyId: identity.propertyId, tdy, ctx }); answeredFromDatabase = !['room_occupant', 'extend_check'].includes(req.intent); }
+      try { reply = await dataReply(req, L, lang, { q, propertyId: identity.propertyId, tdy, ctx }); answeredFromDatabase = req.intent !== 'extend_check'; }
       catch (e) { console.error('database read failed:', e.message); reply = L.dbUnavailable; }
     } else {
       reply = replyFor(req, L, lang, live);

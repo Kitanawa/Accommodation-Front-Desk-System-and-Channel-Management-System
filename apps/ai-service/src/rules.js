@@ -104,7 +104,7 @@ export function parseRules(message, roomTypeNames = [], tdy = today()) {
   else if (/\b(how many (people|guests|persons)|capacity|can .* fit|max(imum)? (guests|occupancy)|sleeps?)\b/.test(t)) req.intent = 'room_info';
   else if (/\b(available|availability|rooms? left|how many)\b/.test(t)) req.intent = 'availability';
 
-  if ((req.intent === 'arrivals' || req.intent === 'departures') && !req.from) {
+  if ((req.intent === 'arrivals' || req.intent === 'departures' || req.intent === 'room_occupant') && !req.from) {
     if (/\btomorrow\b/.test(t)) { req.from = addDays(tdy, 1); req.to = addDays(tdy, 2); }
     else if (/\byesterday\b/.test(t)) { req.from = addDays(tdy, -1); req.to = tdy; }
   }
