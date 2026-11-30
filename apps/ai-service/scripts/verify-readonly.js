@@ -1,7 +1,9 @@
 // npm run verify-readonly : proves the assistant's database user cannot write.
-try { process.loadEnvFile(); } catch { /* no .env file */ }
+import { loadEnv } from '../src/env.js';
 import { getPool, closePool, configured } from '../src/db.js';
 import { runBattery } from '../src/verify.js';
+
+loadEnv();
 
 if (!configured()) { console.error('AI_DATABASE_URL is not set in .env.'); process.exit(2); }
 try {

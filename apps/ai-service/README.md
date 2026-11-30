@@ -47,7 +47,7 @@ copy .env.example .env
 5. `npm start` should print `database: read-only verified`.
 6. Run the FDS with the API: `VITE_DEMO_AUTH=false` in `apps/fds-web/.env.local`, restart `npm run dev`, sign in with an API account (for example `frontdesk@fds.test`).
 
-The FDS dev server forwards `/api/ai` here (port 3002) and everything else to the API. Restart this service after changing `.env`.
+The FDS dev server forwards `/api/ai` here (port 3002) and everything else to the API. Restart this service after changing `.env`. A value in `.env` wins over a system variable with the same name (for example an `OPENAI_API_KEY` saved in Windows).
 
 ## What it can answer from the database
 

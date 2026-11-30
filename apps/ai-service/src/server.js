@@ -1,11 +1,14 @@
 // Front desk assistant service. Listens on this computer only (127.0.0.1); the FDS dev server forwards /api/ai to it.
 // Read-only: it understands a message and replies. It never books, changes, cancels or touches payments.
-try { process.loadEnvFile(); } catch { /* no .env file: defaults apply */ }
+import { loadEnv } from './env.js';
 import express from 'express';
 import { handleChat, cleanNames } from './chat.js';
 import { provider } from './llm/index.js';
 import { today } from './dates.js';
 import { refreshGuard, startGuardLoop, dbStatus } from './dbstate.js';
+
+const replaced = loadEnv();
+if (replaced.length) console.log(`Using .env instead of the system variable for: ${replaced.join(', ')}`);
 
 const app = express();
 app.disable('x-powered-by');
