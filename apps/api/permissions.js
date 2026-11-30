@@ -14,7 +14,8 @@ const MATRIX = {
   'stock.manage':             [ADMIN, MGR],
   'rates.view_approved':      ALL,               // Create/edit rates: Full, Full, View approved
   'rates.view_all':           [ADMIN, MGR],
-  'rates.manage':             [ADMIN, MGR],
+  'rates.submit':             ALL,               // team decision: Front Desk may submit a room rate or a rate change; it has no effect until approved (the SRS matrix says View approved)
+  'rates.manage':             [ADMIN, MGR],      // withdraw a waiting rate, and add-ons
   'rates.approve':            [ADMIN, MGR],      // Manager only when users.can_approve_rates (Configurable), see can()
   'reservations.manage':      ALL,               // Create/edit/cancel reservations: Full for all
   'stay.operate':             ALL,               // Assign rooms / check-in / check-out: Full for all

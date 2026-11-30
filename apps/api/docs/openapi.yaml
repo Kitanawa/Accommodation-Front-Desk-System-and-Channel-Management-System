@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: FDS Backend API
-  version: 0.11.0
+  version: 0.12.0
   description: Accommodation Front Desk System, SRS Draft 2. Contract for S055. Endpoints with an x-status other than implemented are defined now and built in that subtask.
 servers:
   - url: http://localhost:3000
@@ -5605,8 +5605,8 @@ paths:
     post:
       tags:
         - Rates
-      summary: Create a rate rule. It starts as PENDING and has no effect until approved.
-      description: "Who: Administrator, Manager. Status: implemented."
+      summary: "Create a rate rule (Front Desk: for an APPROVED room type only). It starts as PENDING and has no effect until approved."
+      description: "Who: All roles. Status: implemented."
       operationId: POST_api_rates
       x-status: implemented
       responses:
@@ -5624,12 +5624,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -5749,7 +5743,7 @@ paths:
       tags:
         - Rates
       summary: "S068: change an approved rate. The new rate waits as PENDING; the approved rate stays in force until the change is approved and its effective date arrives."
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: POST_api_rates_id_revise
       x-status: implemented
       parameters:
@@ -5774,12 +5768,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:

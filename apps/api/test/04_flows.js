@@ -62,7 +62,10 @@ const S = require('../service');
   ok((await api('GET', '/api/rooms', null, 'frontdesk')).body.find(r => r.room_number === ci.body.room_number).status === 'CLEANING', 'room becomes CLEANING');
   // ---- rates and approvals (SRS 4 matrix)
   const rate = { room_type_id: std.room_type_id, rule_type: 'DATE_RANGE', rate_amount: 99, date_from: from, date_to: to, priority: 5 };
-  ok((await api('POST', '/api/rates', rate, 'frontdesk')).status === 403, 'Front Desk cannot create rates');
+  const fdRate = await api('POST', '/api/rates', rate, 'frontdesk');
+  ok(fdRate.status === 201 && fdRate.body.approval_status === 'PENDING', 'Front Desk submits a rate and it waits as PENDING');
+  ok((await api('DELETE', `/api/rates/${fdRate.body.rate_rule_id}`, null, 'frontdesk')).status === 403, 'Front Desk cannot withdraw a waiting rate');
+  ok((await api('DELETE', `/api/rates/${fdRate.body.rate_rule_id}`, null, 'manager')).status === 200, 'Manager withdraws it');
   ok((await api('POST', '/api/rates', { ...rate, date_from: null }, 'manager')).status === 400, 'rate fields must match the rule type');
   const nr = await api('POST', '/api/rates', rate, 'manager');
   ok(nr.status === 201 && nr.body.approval_status === 'PENDING', 'Manager creates a PENDING rate');

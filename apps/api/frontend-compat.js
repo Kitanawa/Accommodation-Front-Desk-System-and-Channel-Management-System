@@ -98,7 +98,7 @@ module.exports = function mountFrontendCompat(app, { getDb, auth, need }) {
   app.post('/api/staff', auth, need('users.manage_frontdesk'), (req, res, next) => {
     try {
       const b = req.body || {};
-      req.body = { full_name: b.name, email: b.email, phone: b.phone, role: roleOf(b.role, true), password: b.password };
+      req.body = { full_name: b.name, email: b.email, phone: b.phone, role: roleOf(b.role, true), password: b.password, ...(b.can_approve_rates === undefined ? {} : { can_approve_rates: b.can_approve_rates }) };
       mapOut(res, u => ({ user: fe(u) })); req.url = '/api/users'; next();
     } catch (e) { next(e); }
   });
@@ -107,6 +107,7 @@ module.exports = function mountFrontendCompat(app, { getDb, auth, need }) {
     if ('name' in b) out.full_name = b.name;
     if ('phone' in b) out.phone = b.phone;
     if ('role' in b) out.role = roleOf(b.role, true);
+    if ('can_approve_rates' in b) out.can_approve_rates = b.can_approve_rates;   // the main API allows only an Administrator to change it, and only on a Manager
     if ('status' in b) {
       if (b.status === 'active') out.is_active = true;
       else if (b.status === 'disabled') out.is_active = false;

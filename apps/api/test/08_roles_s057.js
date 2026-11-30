@@ -49,7 +49,7 @@ const ROLE = { admin: 'ADMINISTRATOR', manager: 'OWNER_MANAGER', frontdesk: 'FRO
   ok((await api('GET', '/api/dashboard', null, 'frontdesk')).body.pending_rates === null && typeof (await api('GET', '/api/dashboard', null, 'manager')).body.pending_rates === 'number', 'the dashboard hides the pending-rate count from Front Desk');
 
   // 5) the role in a request is ignored: a client cannot promote itself
-  const sneaky = await api('POST', '/api/rates', { room_type_id: typeId, rule_type: 'BASE', rate_amount: 1, role: 'ADMINISTRATOR' }, 'frontdesk', { 'X-Role': 'ADMINISTRATOR' });
+  const sneaky = await api('POST', `/api/rates/${r2}/approve`, { role: 'ADMINISTRATOR', can_approve_rates: true }, 'frontdesk', { 'X-Role': 'ADMINISTRATOR' });
   ok(sneaky.status === 403, 'sending a role in the body or a header does not change what the server allows');
   const jwtLike = 'eyJhbGciOiJub25lIn0.eyJyb2xlIjoiQURNSU5JU1RSQVRPUiJ9.';
   ok((await api('GET', '/api/audit', null, jwtLike)).status === 401, 'a forged token that claims a role is refused');

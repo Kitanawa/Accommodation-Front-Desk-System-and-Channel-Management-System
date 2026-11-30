@@ -53,7 +53,7 @@ function openapi() {
   comps.Error = { type: 'object', required: ['error'], properties: { error: { type: 'object', required: ['code', 'message', 'request_id'], properties: {
     code: { type: 'string', enum: Object.keys(CODES) }, message: { type: 'string' }, request_id: { type: 'string', format: 'uuid' },
     fields: { type: 'array', description: 'Present for VALIDATION_ERROR and some conflicts.', items: { type: 'object', required: ['field', 'message'], properties: { field: { type: 'string' }, message: { type: 'string' } } } } } } } };
-  return { openapi: '3.0.3', info: { title: 'FDS Backend API', version: '0.11.0', description: 'Accommodation Front Desk System, SRS Draft 2. Contract for S055. Endpoints with an x-status other than implemented are defined now and built in that subtask.' },
+  return { openapi: '3.0.3', info: { title: 'FDS Backend API', version: '0.12.0', description: 'Accommodation Front Desk System, SRS Draft 2. Contract for S055. Endpoints with an x-status other than implemented are defined now and built in that subtask.' },
     servers: [{ url: 'http://localhost:3000' }], security: [{ bearerAuth: [] }], tags: [...new Set(endpoints.map(e => e.tag))].map(name => ({ name })),
     paths, components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', description: 'Token from POST /api/login' } }, schemas: comps } };
 }
@@ -62,7 +62,7 @@ function openapi() {
 const permText = {
   'users.view': 'See staff accounts', 'users.manage_any': 'Create / edit any staff account and role', 'users.manage_frontdesk': 'Create / edit Front Desk accounts',
   'catalog.view': 'See room categories, room types, rooms', 'catalog.manage': 'Manage room categories and types (M09)', 'stock.view': 'See room stock', 'stock.manage': 'Manage room stock (M09)',
-  'rates.view_approved': 'See approved rates', 'rates.view_all': 'See pending rates too', 'rates.manage': 'Create / edit rates', 'rates.approve': 'Approve rates',
+  'rates.view_approved': 'See approved rates', 'rates.view_all': 'See pending rates too', 'rates.submit': 'Submit a room rate or a rate change for approval', 'rates.manage': 'Withdraw a waiting rate; create / edit add-ons', 'rates.approve': 'Approve rates',
   'reservations.manage': 'Search availability; create, edit, cancel reservations', 'stay.operate': 'Assign rooms, check in, check out, change room status', 'folio.manage': 'Folio, charges and payments',
   'integration.manage': 'Change channel / integration settings (later)', 'integration.view': 'See channel / integration settings (later)', 'reports.full': 'Full reports (later)', 'reports.operational': 'Dashboard (operational information)', 'audit.view': 'Read the audit log',
 };
@@ -75,7 +75,7 @@ function markdown() {
   const w = s => L.push(s);
   w(`# FDS API Contract (S055)
 
-Version 0.11, November 2026. Owner: Chester (backend). Consumers: Qiwei (front end), Ivan (environment, audit events). Business rules: Eric.
+Version 0.12, November 2026. Owner: Chester (backend). Consumers: Qiwei (front end), Ivan (environment, audit events). Business rules: Eric.
 
 This file is generated from \`docs/contract.js\` (the same file produces \`openapi.yaml\`), and a test checks that every endpoint marked *implemented* really exists in the server and that none is missing here.
 
@@ -279,6 +279,7 @@ Please confirm or change these in review; each one is easy to change before the 
 | 0.9 | Staff web app server mode and guest accounts (migrations 008 and 009): \`GET /api/frontdesk/state\`, guest profiles (\`/api/guests\`), property name, logo and contact in \`/api/settings\`, room moves for guests already in the house, guest accounts for the booking website (\`/api/public/account/...\`). Nothing removed or renamed. |
 | 0.10 | Room type changes need approval (migration 010): \`PATCH /api/room-types/{id}\` on an approved room type now stores the change as waiting (\`pending_changes\` on \`RoomType\`, \`pending_at\`) instead of applying it; it is decided in the approval inbox (kind ROOM_TYPE, \`details.is_change\`). Before, details changed at once. No endpoint removed or renamed. |
 | 0.11 | Cleaning records (migration 011): a cleaning task has \`priority\` (NORMAL or HIGH), \`done_by_name\` and \`completion_note\`; new \`GET /api/housekeeping/rooms/{roomId}/history\` lists the finished cleans of a room; new \`PATCH /api/housekeeping/tasks/{id}\` changes notes or priority of an open task; \`complete\` takes an optional \`note\`; the task list filters by \`priority\`. The front desk state adds \`priority\`, \`lastCleanedAt\` and \`lastCleanedBy\` to each cleaning entry. No endpoint removed or renamed. |
+| 0.12 | New permission \`rates.submit\` (all roles): Front Desk may submit room rates (\`POST /api/rates\`, \`POST /api/rates/{id}/revise\`). They stay PENDING until an Administrator, or a Manager with \`can_approve_rates\`, approves them. \`/api/staff\` accepts \`can_approve_rates\` with the rules of \`/api/users\`; \`rateRequest.submittedBy\` in the state names the person who asked. |
 `);
   return L.join('\n');
 }

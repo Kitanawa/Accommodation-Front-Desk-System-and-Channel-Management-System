@@ -25,6 +25,9 @@ export function stayPrice(room,start,end,quantity=1){
  for(let date=start;date<end;date=new Date(Date.parse(date+'T12:00:00Z')+86400000).toISOString().slice(0,10))cents+=Math.round(nightlyRate(room,date)*100)*quantity
  return cents/100
 }
+// Front Desk, Admin and Manager submit prices; a Manager decides. An Admin can switch that right off per Manager (can_approve_rates).
+export const canReview=user=>user?.role==='manager'&&user.can_approve_rates!==false
+export const reviewNote=user=>user?.role==='manager'?'Approving rates is switched off for your account. Ask an Admin to turn on "Can approve rates" in Staff.':'Only Manager can approve or reject requests.'
 export function submitPricing(room,input,user,stamp){
  if(!['front_desk','admin','manager'].includes(user?.role))throw new Error('You cannot submit pricing changes.')
  if(room.rateRequest?.status==='Pending Approval'||room.rateDraft?.status==='Pending Approval')throw new Error('This room type already has a pending pricing request.')
@@ -32,7 +35,7 @@ export function submitPricing(room,input,user,stamp){
  return {...room,rateRequest:{pricing:validatePricing(input),previous:pricingOf(room),status:'Pending Approval',submittedBy:user.name,submittedAt:stamp,changeReason:input.changeReason||''}}
 }
 export function reviewPricing(room,action,reason,user,stamp){
- if(user?.role!=='manager')throw new Error('Only Manager can approve or reject requests.')
+ if(!canReview(user))throw new Error(reviewNote(user))
  const request=room.rateRequest||(room.rateDraft?.status==='Pending Approval'?{pricing:{baseRate:room.rateDraft.rate,remark:room.rateDraft.reason,rules:[]},previous:{...pricingOf(room),baseRate:room.rateDraft.baseRate},status:'Pending Approval'}:null)
  if(!request||request.status!=='Pending Approval')throw new Error('No pending pricing request.')
  if(!['approve','reject'].includes(action))throw new Error('Invalid review action.')

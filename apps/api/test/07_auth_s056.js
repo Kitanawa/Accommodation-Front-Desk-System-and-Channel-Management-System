@@ -84,7 +84,7 @@ const fd = DEMO.frontdesk;
   await db.q('update users set is_active=true where email=$1', [fd.email]);
   const m1 = (await login(DEMO.manager)).body.token;
   await db.q("update users set role_id=3 where email=$1", [DEMO.manager.email]);
-  ok((await api('POST', '/api/rates', {}, m1)).status === 403, 'a role change applies immediately (Manager demoted to Front Desk: now 403)');
+  ok((await api('POST', '/api/add-ons', {}, m1)).status === 403, 'a role change applies immediately (Manager demoted to Front Desk: now 403)');
   await db.q("update users set role_id=2 where email=$1", [DEMO.manager.email]);
   ok((await api('GET', '/api/rates', null, m1)).status === 200 && (await api('GET', '/api/me', null, m1)).body.role === 'OWNER_MANAGER', 'and restoring the role applies immediately too');
   // no secrets in any response

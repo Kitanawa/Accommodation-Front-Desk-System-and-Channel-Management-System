@@ -1,6 +1,6 @@
 # FDS API Contract (S055)
 
-Version 0.11, November 2026. Owner: Chester (backend). Consumers: Qiwei (front end), Ivan (environment, audit events). Business rules: Eric.
+Version 0.12, November 2026. Owner: Chester (backend). Consumers: Qiwei (front end), Ivan (environment, audit events). Business rules: Eric.
 
 This file is generated from `docs/contract.js` (the same file produces `openapi.yaml`), and a test checks that every endpoint marked *implemented* really exists in the server and that none is missing here.
 
@@ -84,7 +84,8 @@ Every endpoint is checked on the server (SRS section 4). Hiding a button in the 
 | `stock.manage` | Manage room stock (M09) | Yes | Yes | - |
 | `rates.view_approved` | See approved rates | Yes | Yes | Yes |
 | `rates.view_all` | See pending rates too | Yes | Yes | - |
-| `rates.manage` | Create / edit rates | Yes | Yes | - |
+| `rates.submit` | Submit a room rate or a rate change for approval | Yes | Yes | Yes |
+| `rates.manage` | Withdraw a waiting rate; create / edit add-ons | Yes | Yes | - |
 | `rates.approve` | Approve rates | Yes | only if enabled | - |
 | `reservations.manage` | Search availability; create, edit, cancel reservations | Yes | Yes | Yes |
 | `stay.operate` | Assign rooms, check in, check out, change room status | Yes | Yes | Yes |
@@ -945,13 +946,13 @@ POST /api/reservations          (Authorization: Bearer q3...)
 | Endpoint | Who | Status | What it does |
 |---|---|---|---|
 | `GET /api/rates` | All roles | Implemented | Rate rules. Front Desk sees APPROVED only; Administrator and Manager see all. |
-| `POST /api/rates` | Administrator, Manager | Implemented | Create a rate rule. It starts as PENDING and has no effect until approved. |
+| `POST /api/rates` | All roles | Implemented | Create a rate rule (Front Desk: for an APPROVED room type only). It starts as PENDING and has no effect until approved. |
 | `POST /api/rates/{id}/approve` | Administrator; Manager only if can_approve_rates | Implemented | Approve a PENDING rate. Administrator, or a Manager whose can_approve_rates is true. Approving a change (S068) ends the rate it replaces from its effective date. |
-| `POST /api/rates/{id}/revise` | Administrator, Manager | Implemented | S068: change an approved rate. The new rate waits as PENDING; the approved rate stays in force until the change is approved and its effective date arrives. |
+| `POST /api/rates/{id}/revise` | All roles | Implemented | S068: change an approved rate. The new rate waits as PENDING; the approved rate stays in force until the change is approved and its effective date arrives. |
 | `DELETE /api/rates/{id}` | Administrator, Manager | Implemented | Withdraw a PENDING rate or change. An approved rate cannot be deleted. |
 | `GET /api/rates/preview` | All roles | Implemented | S066: nightly price for a stay (check-out night not counted), using approved rates only. Administrator and Manager also see the other rules that matched each night and nights that tie. |
 
-**`POST /api/rates`** returns 201 `RateCreated`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`.
+**`POST /api/rates`** returns 201 `RateCreated`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`.
 
 | Body fields | Type | Required | Notes |
 |---|---|---|---|
@@ -967,7 +968,7 @@ POST /api/reservations          (Authorization: Bearer q3...)
 
 **`POST /api/rates/{id}/approve`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `BASE_RATE_EXISTS`, `INVALID_STATE`.
 
-**`POST /api/rates/{id}/revise`** returns 201 `RateRevisionCreated`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`.
+**`POST /api/rates/{id}/revise`** returns 201 `RateRevisionCreated`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `INVALID_STATE`.
 
 | Body fields | Type | Required | Notes |
 |---|---|---|---|
@@ -1175,3 +1176,4 @@ Please confirm or change these in review; each one is easy to change before the 
 | 0.9 | Staff web app server mode and guest accounts (migrations 008 and 009): `GET /api/frontdesk/state`, guest profiles (`/api/guests`), property name, logo and contact in `/api/settings`, room moves for guests already in the house, guest accounts for the booking website (`/api/public/account/...`). Nothing removed or renamed. |
 | 0.10 | Room type changes need approval (migration 010): `PATCH /api/room-types/{id}` on an approved room type now stores the change as waiting (`pending_changes` on `RoomType`, `pending_at`) instead of applying it; it is decided in the approval inbox (kind ROOM_TYPE, `details.is_change`). Before, details changed at once. No endpoint removed or renamed. |
 | 0.11 | Cleaning records (migration 011): a cleaning task has `priority` (NORMAL or HIGH), `done_by_name` and `completion_note`; new `GET /api/housekeeping/rooms/{roomId}/history` lists the finished cleans of a room; new `PATCH /api/housekeeping/tasks/{id}` changes notes or priority of an open task; `complete` takes an optional `note`; the task list filters by `priority`. The front desk state adds `priority`, `lastCleanedAt` and `lastCleanedBy` to each cleaning entry. No endpoint removed or renamed. |
+| 0.12 | New permission `rates.submit` (all roles): Front Desk may submit room rates (`POST /api/rates`, `POST /api/rates/{id}/revise`). They stay PENDING until an Administrator, or a Manager with `can_approve_rates`, approves them. `/api/staff` accepts `can_approve_rates` with the rules of `/api/users`; `rateRequest.submittedBy` in the state names the person who asked. |

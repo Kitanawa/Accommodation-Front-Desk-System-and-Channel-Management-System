@@ -30,7 +30,7 @@ export function createDemoApi(storage,session){
    if(method==='POST'&&(!body.password||body.password.length<10))throw error(400,'Use a password of at least 10 characters.')
    if(method==='PATCH'&&!['active','disabled','pending'].includes(body.status))throw error(400,'Choose a valid account status.')
    const email=body.email.trim().toLowerCase();if(users.some(u=>u.email.toLowerCase()===email&&u.id!==target?.id))throw error(409,'Email is already registered.')
-   const updated={id:target?.id||crypto.randomUUID(),name:body.name.trim(),email,phone:body.phone||'',role:body.role,status:target?body.status:'active',password:target?target.password:body.password}
+   const updated={id:target?.id||crypto.randomUUID(),name:body.name.trim(),email,phone:body.phone||'',role:body.role,status:target?body.status:'active',password:target?target.password:body.password,...(body.role==='manager'?{can_approve_rates:current.role==='admin'?body.can_approve_rates!==false:target?.role!=='manager'||target.can_approve_rates!==false}:{})}
    users=target?users.map(u=>u.id===target.id?updated:u):[...users,updated]
    storage.setItem(key,JSON.stringify(users));return {user:visible(updated)}
   }

@@ -34,8 +34,27 @@ const { hashPassword } = require('../password');
   const rev = await api('POST', `/api/rates/${rt.pricing.baseRuleId}/revise`, { rate_amount: rt.pricing.baseRate + 10 }, MG);
   const rq = (await api('GET', '/api/frontdesk/state', null, FD)).body.rooms.find(r => r.id === rt.id);
   ok(rev.status === 201 && rq.rateRequest && rq.rateRequest.status === 'Pending Approval' && rq.rateRequest.pricing.baseRate === rt.pricing.baseRate + 10 && rq.pricing.baseRate === rt.pricing.baseRate && rq.rateRequest.ruleIds.length === 1, 'a price change waiting for approval is a rate request, and the approved price stays');
-  ok((await api('POST', `/api/rates/${rt.pricing.baseRuleId}/revise`, { rate_amount: rt.pricing.baseRate + 5 }, FD)).status === 403, 'Front Desk cannot submit a price change (the server keeps rates.manage for Administrator and Manager)');
   await api('DELETE', `/api/rates/${rev.body.rate_rule_id}`, null, MG);
+
+  // Front Desk submits a price change, the Manager approves it
+  const base = rt.pricing.baseRate, fdRev = await api('POST', `/api/rates/${rt.pricing.baseRuleId}/revise`, { rate_amount: base + 5 }, FD);
+  const wait = (await api('GET', '/api/frontdesk/state', null, MG)).body.rooms.find(r => r.id === rt.id);
+  ok(fdRev.status === 201 && fdRev.body.approval_status === 'PENDING' && wait.pricing.baseRate === base && wait.rateRequest.pricing.baseRate === base + 5, 'Front Desk submits a price change; the approved price stays until it is approved');
+  const fdId = (await api('GET', '/api/me', null, FD)).body.user_id;
+  ok(wait.rateRequest.submittedBy && wait.rateRequest.submittedBy === (await api('GET', '/api/staff', null, AD)).body.users.find(u => u.id === fdId).name, 'the request names the Front Desk user who asked');
+  ok((await api('POST', `/api/rates/${fdRev.body.rate_rule_id}/approve`, null, FD)).status === 403, 'Front Desk cannot approve its own request');
+  const mgrId = (await api('GET', '/api/me', null, MG)).body.user_id;
+  const put = (b, who) => api('PATCH', `/api/staff/${mgrId}`, b, who, { 'X-App-Request': '1' });
+  ok((await api('POST', `/api/rates/${fdRev.body.rate_rule_id}/approve`, null, MG)).status === 403, 'a Manager without the right cannot approve');
+  ok((await put({ can_approve_rates: true }, MG)).status === 403, 'a Manager cannot give itself the right');
+  const on = await put({ can_approve_rates: true }, AD);
+  ok(on.status === 200 && on.body.user.can_approve_rates === true, 'the Administrator turns the right on in the staff screen');
+  ok((await api('POST', `/api/rates/${fdRev.body.rate_rule_id}/approve`, null, MG)).status === 200, 'then the Manager approves the Front Desk request');
+  const done = (await api('GET', '/api/frontdesk/state', null, FD)).body.rooms.find(r => r.id === rt.id);
+  ok(done.pricing.baseRate === base + 5 && !done.rateRequest, 'and the new price is published');
+  await put({ can_approve_rates: false }, AD);
+  const hidden = await api('POST', '/api/room-types', { category_id: (await api('GET', '/api/room-categories', null, MG)).body[0].category_id, name: 'Hidden Type', max_guests: 2, rates: [{ rule_type: 'BASE', rate_amount: 80 }] }, MG);
+  ok((await api('POST', '/api/rates', { room_type_id: hidden.body.room_type_id, rule_type: 'SPECIFIC_DATE', rate_amount: 90, specific_date: D(40) }, FD)).status === 404, 'Front Desk cannot add a rate to a room type that is not approved yet');
   const nt = await api('POST', '/api/room-types', { category_id: (await api('GET', '/api/room-categories', null, MG)).body[0].category_id, name: 'State Test Type', max_guests: 2, rates: [{ rule_type: 'BASE', rate_amount: 99 }] }, MG);
   const pend = (await api('GET', '/api/frontdesk/state', null, FD)).body.rooms.find(r => r.id === nt.body.room_type_id);
   ok(pend && pend.publication === 'Pending Approval' && pend.pricing.baseRate === 99 && pend.pricing.baseRuleId, 'a room type waiting for approval is Pending Approval and shows its submitted base rate');

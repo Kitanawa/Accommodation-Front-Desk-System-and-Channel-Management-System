@@ -19,6 +19,10 @@ module.exports = function mountFrontdesk(app, { getDb, auth, need, wrap }) {
         rr.priority, rr.approval_status, rr.supersedes_id, rr.valid_until, rr.created_at::text created_at
       from rate_rules rr join room_types t using(room_type_id) join room_categories c using(category_id)
       where c.property_id=$1 and ((rr.approval_status='APPROVED' and rr.valid_until is null) or rr.approval_status='PENDING') order by rr.priority nulls first, rr.created_at`, [pid]);
+    // who asked for each waiting rate (from the audit log), so the Manager can see it in the approvals
+    const pendingIds = rates.filter(x => x.approval_status === 'PENDING').map(x => x.rate_rule_id);
+    const askedBy = pendingIds.length ? await db.q(`select a.entity_id rate_rule_id, u.full_name from audit_records a join users u using(user_id)
+      where a.entity_type='rate_rules' and a.action in ('RATE_CREATED','RATE_CHANGE_SUBMITTED') and a.entity_id = any($1::uuid[])`, [pendingIds]) : [];
     const toRule = (x, i) => {
       const base = { rateRuleId: x.rate_rule_id, rate: x.rate_amount, prior: x.priority || i + 1, remark: x.approval_status === 'PENDING' ? 'Waiting for approval' : 'Approved rate' };
       return x.rule_type === 'DATE_RANGE' ? { ...base, type: 'Date Range', start: x.date_from, end: x.date_to }
@@ -36,7 +40,7 @@ module.exports = function mountFrontdesk(app, { getDb, auth, need, wrap }) {
       if (!typePending && pending.length) {
         const replaced = new Set(pending.map(x => x.supersedes_id).filter(Boolean));
         const after = [...approved.filter(x => !replaced.has(x.rate_rule_id)), ...pending];
-        rateRequest = { pricing: pricingOf(after), previous: pricing, status: 'Pending Approval', submittedBy: '', submittedAt: pending[0].created_at, changeReason: '', ruleIds: pending.map(x => x.rate_rule_id) };
+        rateRequest = { pricing: pricingOf(after), previous: pricing, status: 'Pending Approval', submittedBy: (askedBy.find(a => pending.some(x => x.rate_rule_id === a.rate_rule_id)) || {}).full_name || '', submittedAt: pending[0].created_at, changeReason: '', ruleIds: pending.map(x => x.rate_rule_id) };
       }
       // a change to the name or details of an approved room type waits for approval; the approved details above stay in force
       let detailRequest = null;

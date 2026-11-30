@@ -194,7 +194,7 @@ const S = require('../service');
   ok((await pv(D(58), D(63))).body.nights.every(n => n.rule !== 'BASE' || n.rate === 200), 'S068: while the change is pending, the approved rate is still used');
   ok((await api('POST', `/api/rates/${baseRule.rate_rule_id}/revise`, { rate_amount: 260 }, 'manager')).status === 409, 'S068: a second change to the same rate is refused while one is pending');
   ok((await api('POST', `/api/rates/${chg.body.rate_rule_id}/revise`, { rate_amount: 260 }, 'manager')).status === 409, 'S068: a pending change cannot itself be changed');
-  ok((await api('POST', `/api/rates/${baseRule.rate_rule_id}/revise`, { rate_amount: 260 }, 'frontdesk')).status === 403, 'S068: Front Desk cannot change rates');
+  ok((await api('POST', `/api/rates/${baseRule.rate_rule_id}/revise`, { rate_amount: 260 }, 'frontdesk')).status === 409, 'S068: Front Desk may submit a change, but not a second one while one is pending');
   ok((await api('POST', `/api/rates/${baseRule.rate_rule_id}/revise`, { rate_amount: 260 }, 'badmin')).status === 404, 'S068: another property gets 404');
   ok((await api('POST', `/api/rates/${chg.body.rate_rule_id}/approve`, null, 'manager')).status === 403, 'S068: a Manager without approval rights cannot approve the change');
   ok((await api('POST', `/api/rates/${chg.body.rate_rule_id}/approve`, null, 'admin')).status === 200, 'S068: Administrator approves the change');
