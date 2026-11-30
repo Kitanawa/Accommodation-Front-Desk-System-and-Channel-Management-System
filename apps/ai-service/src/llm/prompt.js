@@ -4,7 +4,7 @@
 import { matchRoomType } from '../roomnames.js';
 export const PROMPT_VERSION = 'v5';
 export const REQUEST_LANGS = ['en', 'ms', 'zh', 'other'];
-export const INTENTS = ['availability', 'room_info', 'extend_check', 'cancel_check', 'hold_72h', 'unpaid', 'arrivals', 'departures', 'room_occupant', 'booking_lookup', 'refuse_financial', 'refuse_cancel', 'refuse_change', 'confirm', 'smalltalk', 'room_task', 'unknown'];
+export const INTENTS = ['availability', 'room_info', 'extend_check', 'cancel_check', 'hold_72h', 'unpaid', 'arrivals', 'departures', 'room_occupant', 'booking_lookup', 'refuse_financial', 'refuse_cancel', 'refuse_change', 'confirm', 'smalltalk', 'room_task', 'daily_summary', 'occupancy', 'rooms_to_clean', 'in_house', 'unknown'];
 export const REF_RE = /^R-[A-Z0-9]{6}$/i;          // reservation_ref format in the team's API contract
 export const ROOM_NO_RE = /^[A-Za-z0-9-]{1,10}$/;  // room_number: letters, digits, hyphens, up to 10
 
@@ -28,16 +28,16 @@ guests: integer or null
 max_price: number (RM per night) or null
 price_op: "<" or "<="
 booking_ref: like R-K3F9QA or null
-guest_name: string or null
+guest_name: for booking_lookup, the guest's name; for a request to book or reserve a room, the name of the guest who will stay, exactly as the user wrote it (null when no name is given). Never a room type, a date or a month
 room_number: the room number as written (letters, digits, hyphens) or null
-wants_booking: true if the user wants to book, reserve or block a room
+wants_booking: true if the user wants to book, reserve or block a room, or asks to make a booking or reservation
 task_status: for room_task only, one of Dirty, Cleaning, Clean, Blocked, or null
 assignee: for room_task only, the cleaner's name exactly as the user wrote it, or null
 priority: for room_task only, Normal or High, or null
 note: for room_task only, the note text copied EXACTLY as the user wrote it (do not rewrite or translate it), or null
 note_clarified: for room_task only, a clearer version of that note, ONLY when the note is vague or very short. Rephrase and explain using only what the note already says. Never add facts, causes, numbers, names, places or times. Keep every number, name and negation (not, no, don't, jangan, tidak, 不) and the same language. At most two short sentences. null when the note is already clear or when you would have to guess.
 lang: the language of the message: en (English), ms (Malay), zh (Chinese/Mandarin) or other. For mixed language use the dominant one.
-Intent guide: availability = rooms left or prices for dates; room_info = how many guests a room type fits (no dates); hold_72h = questions about the 72-hour hold or auto-confirmation; refuse_financial = refunds, discounts, vouchers, waivers or rate changes; refuse_cancel = a cancel request without a booking ref; refuse_change = delete, move, edit or "mark as paid" requests; room_task = the user wants to fill in a housekeeping room task for ONE room number (cleaning status, assigned cleaner, priority or a note). It is not a booking change. If several rooms are named, set room_number to null.
+Intent guide: availability = rooms left or prices for dates; room_info = how many guests a room type fits (no dates); hold_72h = questions about the 72-hour hold or auto-confirmation; refuse_financial = refunds, discounts, vouchers, waivers or rate changes; refuse_cancel = a cancel request without a booking ref; refuse_change = delete, move, edit or "mark as paid" requests; room_task = the user wants to fill in a housekeeping room task for ONE room number (cleaning status, assigned cleaner, priority or a note). It is not a booking change. If several rooms are named, set room_number to null. daily_summary = a request for today's overall summary or briefing; occupancy = how full the property is tonight; rooms_to_clean = which rooms are dirty or need cleaning (no room number given); in_house = who is staying in the property right now (a list of checked-in guests, not a count; the count is occupancy). room_occupant = who is staying in ONE room (set room_number). For arrivals, departures and room_occupant, put the day the user names (for example tomorrow or 20 Dec) in "from" as YYYY-MM-DD and leave "to" null; leave "from" null for today. If the user names a range of days (for example 20 to 25 Dec), put the first day in "from" and the last day in "to".
 The message may be in English, Malay or Mandarin. Understand it in any of these, but always return the values above in English: dates as YYYY-MM-DD (for example "5hb November" and "11月5日" are valid dates), room_type exactly as written in the list above (the user may name it in Malay or Chinese), and intent from the list. Keep guest_name as written.
 For extend_check, put the new end date in "to" and leave "from" null.
 If dates have no year, pick the next occurrence on or after today. Do not invent values.

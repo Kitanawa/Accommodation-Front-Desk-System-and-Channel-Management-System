@@ -13,6 +13,10 @@ import { buildFollowUp, buildAction } from './followups.js';
 import { sanitizeContext, applyContext } from './context.js';
 import { friendly } from './friendly.js';
 import { guardTask, taskReply, taskAction, taskFollowUp, checkTaskRoom, cleanRoomList } from './roomtask.js';
+import * as B from './briefing.js';
+import * as D from './daylists.js';
+import * as R from './roomday.js';
+import { applyGuestName } from './guestname.js';
 
 // Room type names come from the browser, so they are cleaned before they go into a prompt.
 export function cleanNames(list) {
@@ -112,13 +116,55 @@ async function dataReply(req, L, lang, { q, propertyId, tdy, ctx = {} }) {
       const pick = req.room_type ? rows.filter((r) => r.name === req.room_type) : rows;
       return [L.roomInfoHeader, ...pick.map((r) => L.roomInfoLine({ name: r.name, guests: r.max_guests, minNights: r.min_nights }))].join('\n');
     }
-    case 'arrivals': { const rows = await F.arrivals(q, propertyId, tdy); return rows.length ? list(L.arrivalsHeader(rows.length), rows) : L.arrivalsNone; }
-    case 'departures': { const rows = await F.departures(q, propertyId, tdy); return rows.length ? list(L.departuresHeader(rows.length), rows) : L.departuresNone; }
+    case 'arrivals': {
+      if (req.from && !isValidIso(req.from)) return L.badDates();
+      if (req.from && req.to && diffDays(req.from, req.to) > 1) return L.oneDate();
+      const day = req.from || tdy;
+      const rows = await D.arrivalsOn(q, propertyId, day, tdy);
+      if (day === tdy) return rows.length ? list(L.arrivalsHeader(rows.length), rows) : L.arrivalsNone;
+      const when = fmtDate(lang, day);
+      return rows.length ? list(L.arrivalsOnHeader(rows.length, when), rows) : L.arrivalsOnNone(when);
+    }
+    case 'departures': {
+      if (req.from && !isValidIso(req.from)) return L.badDates();
+      if (req.from && req.to && diffDays(req.from, req.to) > 1) return L.oneDate();
+      const day = req.from || tdy;
+      const rows = await D.departuresOn(q, propertyId, day, tdy);
+      if (day === tdy) return rows.length ? list(L.departuresHeader(rows.length), rows) : L.departuresNone;
+      const when = fmtDate(lang, day);
+      return rows.length ? list(L.departuresOnHeader(rows.length, when), rows) : L.departuresOnNone(when);
+    }
     case 'unpaid': { const u = await F.unpaid(q, propertyId); return u.count ? list(L.unpaidHeader(u.count, u.rows.length), u.rows) : L.unpaidNone; }
     case 'booking_lookup': {
       if (!req.booking_ref && !req.guest_name) return L.needRefOrName;
       const rows = req.booking_ref ? await F.bookingByRef(q, propertyId, req.booking_ref) : await F.bookingsByGuest(q, propertyId, req.guest_name);
       return rows.length ? rows.map((r) => bookingLine(L, lang, r)).join('\n') : L.notFound(req.booking_ref || req.guest_name);
+    }
+    case 'room_occupant': {
+      if (!req.room_number) return L.needRoomNo;
+      if (req.from && !isValidIso(req.from)) return L.badDates();
+      if (req.from && req.to && diffDays(req.from, req.to) > 1) return L.oneDate();
+      if (!(await R.roomExists(q, propertyId, req.room_number))) return L.noSuchRoom(req.room_number);
+      const day = req.from || tdy;
+      const rows = await R.roomOn(q, propertyId, req.room_number, day, tdy);
+      const when = fmtDate(lang, day);
+      return rows.length ? list(L.roomOccupantHeader(req.room_number, when), rows) : L.roomOccupantNone(req.room_number, when);
+    }
+    case 'in_house': {
+      const rows = await D.inHouse(q, propertyId);
+      return rows.length ? list(L.inHouseHeader(rows.length), rows) : L.inHouseNone;
+    }
+    case 'daily_summary': {
+      const b = await B.dailyBriefing(q, propertyId, tdy);
+      return L.summary({ date: fmtDate(lang, tdy), ...b });
+    }
+    case 'occupancy': {
+      const o = await B.occupancyTonight(q, propertyId, tdy);
+      return o.total ? L.occupancyLine(o) : L.availNone;
+    }
+    case 'rooms_to_clean': {
+      const rows = await B.roomsToClean(q, propertyId);
+      return rows.length ? [L.cleanHeader(rows.length), ...rows.map((r) => L.cleanLine(r))].join('\n') : L.cleanNone;
     }
     case 'cancel_check': {
       if (!req.booking_ref) return L.needRefOrName;
@@ -144,6 +190,7 @@ export async function handleChat(message, { roomTypes = [], now, cookie, lang: f
   const mem = sanitizeContext(context, names);
   const { req, via } = await understand(message, names, tdy, mem);
   applyContext(req, mem);
+  applyGuestName(req, message, names);
   if (req.intent === 'room_task') { guardTask(req, message); checkTaskRoom(req, cleanRoomList(taskRooms)); }
   const forced = LANGS.includes(forcedLang) ? forcedLang : null;
   const { lang, unsupported } = forced ? { lang: forced, unsupported: false } : pickLang(req, message);
@@ -154,9 +201,9 @@ export async function handleChat(message, { roomTypes = [], now, cookie, lang: f
   let answeredFromDatabase = false;
     const ctx = {};
   if (!problem) {
-    const needsData = ['availability', 'room_info', 'arrivals', 'departures', 'unpaid', 'booking_lookup', 'cancel_check', 'room_occupant', 'extend_check'].includes(req.intent);
+    const needsData = ['availability', 'room_info', 'arrivals', 'departures', 'unpaid', 'booking_lookup', 'cancel_check', 'room_occupant', 'extend_check', 'daily_summary', 'occupancy', 'rooms_to_clean', 'in_house'].includes(req.intent);
     if (needsData && q && identity) {
-      try { reply = await dataReply(req, L, lang, { q, propertyId: identity.propertyId, tdy, ctx }); answeredFromDatabase = !['room_occupant', 'extend_check'].includes(req.intent); }
+      try { reply = await dataReply(req, L, lang, { q, propertyId: identity.propertyId, tdy, ctx }); answeredFromDatabase = req.intent !== 'extend_check'; }
       catch (e) { console.error('database read failed:', e.message); reply = L.dbUnavailable; }
     } else {
       reply = replyFor(req, L, lang, live);

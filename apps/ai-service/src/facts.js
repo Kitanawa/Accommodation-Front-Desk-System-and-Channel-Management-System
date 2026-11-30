@@ -32,8 +32,8 @@ export async function availability(q, propertyId, { from, to, guests }) {
   });
 }
 
-const BOOKING_COLUMNS = `r.reservation_ref as ref, g.full_name as guest, t.name as room_type, rm.room_number, r.check_in_date as check_in, r.check_out_date as check_out, r.status, r.payment_status`;
-const BOOKING_FROM = `from reservations r join guests g on g.guest_id = r.guest_id join reservation_rooms rr on rr.reservation_id = r.reservation_id
+export const BOOKING_COLUMNS = `r.reservation_ref as ref, g.full_name as guest, t.name as room_type, rm.room_number, r.check_in_date as check_in, r.check_out_date as check_out, r.status, r.payment_status`;
+export const BOOKING_FROM = `from reservations r join guests g on g.guest_id = r.guest_id join reservation_rooms rr on rr.reservation_id = r.reservation_id
   join room_types t on t.room_type_id = rr.room_type_id left join rooms rm on rm.room_id = rr.room_id`;
 
 export const arrivals = (q, propertyId, today) => q(`select ${BOOKING_COLUMNS} ${BOOKING_FROM}

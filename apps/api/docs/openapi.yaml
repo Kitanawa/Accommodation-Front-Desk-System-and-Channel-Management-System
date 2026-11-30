@@ -334,7 +334,7 @@ paths:
       tags:
         - Room types
       summary: "S067: submit a room type together with its rates. Everything starts PENDING; the type cannot be sold until approved."
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: POST_api_room_types
       x-status: implemented
       responses:
@@ -352,12 +352,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -460,7 +454,7 @@ paths:
       tags:
         - Room types
       summary: "Change room type details (name, category, guests, description, facilities, photos...). On an APPROVED room type the change waits for approval like a rate change: the approved details stay in force, the waiting values are returned in pending_changes (Administrator and Manager only), and an Administrator, or a Manager who may approve rates, decides it in the approval inbox (kind ROOM_TYPE). Sending the current value again takes a waiting value back. A room type that is still PENDING changes at once."
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: PATCH_api_room_types_id
       x-status: implemented
       parameters:
@@ -485,12 +479,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -545,7 +533,7 @@ paths:
       tags:
         - Room types
       summary: Withdraw a room type that is still PENDING and has no reservations (its rates and rooms go with it).
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: DELETE_api_room_types_id
       x-status: implemented
       parameters:
@@ -570,12 +558,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -689,7 +671,7 @@ paths:
       tags:
         - Room categories
       summary: "S060: create a room category. The name must be unique ignoring upper/lower case."
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: POST_api_room_categories
       x-status: implemented
       responses:
@@ -707,12 +689,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -745,7 +721,7 @@ paths:
       tags:
         - Room categories
       summary: Rename a room category.
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: PATCH_api_room_categories_id
       x-status: implemented
       parameters:
@@ -773,12 +749,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -816,7 +786,7 @@ paths:
       tags:
         - Room categories
       summary: Delete an empty room category.
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: DELETE_api_room_categories_id
       x-status: implemented
       parameters:
@@ -841,12 +811,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -5320,7 +5284,7 @@ paths:
       tags:
         - Rooms
       summary: "S062: add a physical room. The room number is unique ignoring upper/lower case."
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: POST_api_rooms
       x-status: implemented
       responses:
@@ -5338,12 +5302,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -5382,7 +5340,7 @@ paths:
       tags:
         - Rooms
       summary: Change a room number, floor or room type. The type cannot change while the room is assigned to a confirmed or in-house reservation.
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: PATCH_api_rooms_id
       x-status: implemented
       parameters:
@@ -5407,12 +5365,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -5453,7 +5405,7 @@ paths:
       tags:
         - Rooms
       summary: Delete a room that has never been used for a stay.
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: DELETE_api_rooms_id
       x-status: implemented
       parameters:
@@ -5478,12 +5430,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -5813,7 +5759,7 @@ paths:
       tags:
         - Rates
       summary: Withdraw a PENDING rate or change. An approved rate cannot be deleted.
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: DELETE_api_rates_id
       x-status: implemented
       parameters:
@@ -5838,12 +5784,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -5958,7 +5898,7 @@ paths:
       tags:
         - Add-ons
       summary: Create an add-on. It starts PENDING and cannot be charged until approved.
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: POST_api_add_ons
       x-status: implemented
       responses:
@@ -5976,12 +5916,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -6027,7 +5961,7 @@ paths:
       tags:
         - Add-ons
       summary: Change an add-on. On an approved add-on a new unit_price waits as pending_unit_price; the approved price stays until it is approved.
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: PATCH_api_add_ons_id
       x-status: implemented
       parameters:
@@ -6052,12 +5986,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:
@@ -6105,7 +6033,7 @@ paths:
       tags:
         - Add-ons
       summary: Withdraw an add-on that is still PENDING. An approved add-on is switched off with is_active=false.
-      description: "Who: Administrator, Manager. Status: implemented."
+      description: "Who: All roles. Status: implemented."
       operationId: DELETE_api_add_ons_id
       x-status: implemented
       parameters:
@@ -6130,12 +6058,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           description: "Error code: SESSION_EXPIRED or SESSION_REVOKED or UNAUTHENTICATED"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: "Error code: FORBIDDEN"
           content:
             application/json:
               schema:

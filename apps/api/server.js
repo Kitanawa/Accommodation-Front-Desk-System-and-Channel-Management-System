@@ -151,7 +151,7 @@ async function tieWarnings(run, typeId, b) {
 }
 const rateRow = async (run, id, propertyId) => (await run(`select rr.*, c.property_id ${rateScope} where rr.rate_rule_id=$1 and c.property_id=$2`, [id, propertyId]))[0];
 
-app.post('/api/rates', auth, need('rates.submit'), wrap(async (req, res) => {
+app.post('/api/rates', auth, need('rates.manage'), wrap(async (req, res) => {
   const b = req.body || {}; validateRate(b).check();
   const [t] = await q('select t.room_type_id, t.approval_status from room_types t join room_categories c using(category_id) where t.room_type_id=$1 and c.property_id=$2', [b.room_type_id, prop(req)]);
   if (!t || (t.approval_status !== 'APPROVED' && !P.can(req.user, 'rates.view_all'))) throw notFound('Room type not found.');
@@ -164,7 +164,7 @@ app.post('/api/rates', auth, need('rates.submit'), wrap(async (req, res) => {
 }));
 
 // S068: change an approved rate. The change is a new PENDING rate; the approved rate stays in force until the change is approved and its date arrives.
-app.post('/api/rates/:id/revise', auth, need('rates.submit'), wrap(async (req, res) => {
+app.post('/api/rates/:id/revise', auth, need('rates.manage'), wrap(async (req, res) => {
   const b = req.body || {}, f = new Fields();
   const cur = await rateRow(q, req.params.id, prop(req));
   if (!cur) throw notFound('Rate not found.');

@@ -9,13 +9,12 @@ const MATRIX = {
   'users.manage_any':         [ADMIN],           // full
   'users.manage_frontdesk':   [ADMIN, MGR],      // "Limited": a Manager manages Front Desk accounts only (assumption)
   'catalog.view':             ALL,               // Manage room categories/types: Full, Full, View
-  'catalog.manage':           [ADMIN, MGR],
+  'catalog.manage':           ALL,               // team decision (Nov 2026): Front Desk may manage room categories, types and rooms
   'stock.view':               ALL,               // Manage room stock: Full, Full, View
   'stock.manage':             [ADMIN, MGR],
   'rates.view_approved':      ALL,               // Create/edit rates: Full, Full, View approved
   'rates.view_all':           [ADMIN, MGR],
-  'rates.submit':             ALL,               // team decision: Front Desk may submit a room rate or a rate change; it has no effect until approved (the SRS matrix says View approved)
-  'rates.manage':             [ADMIN, MGR],      // withdraw a waiting rate, and add-ons
+  'rates.manage':             ALL,               // team decision (Nov 2026): Front Desk may submit rates and rate changes; they wait for approval
   'rates.approve':            [ADMIN, MGR],      // Manager only when users.can_approve_rates (Configurable), see can()
   'reservations.manage':      ALL,               // Create/edit/cancel reservations: Full for all
   'stay.operate':             ALL,               // Assign rooms / check-in / check-out: Full for all

@@ -16,7 +16,8 @@ const S = require('../service');
   const audits = async () => (await api('GET', '/api/audit', null, 'admin')).body.map(a => a.action);
 
   // ================= S060 room categories =================
-  ok((await api('POST', '/api/room-categories', { name: 'Garden Wing' }, 'frontdesk')).status === 403, 'S060: Front Desk cannot create a category');
+  const fdCat = await api('POST', '/api/room-categories', { name: 'Front Desk Wing' }, 'frontdesk');
+  ok(fdCat.status === 201 && (await api('DELETE', `/api/room-categories/${fdCat.body.category_id}`, null, 'frontdesk')).status === 200, 'S060: Front Desk can create and remove a category (catalog.manage is for every role)');
   const cat = await api('POST', '/api/room-categories', { name: 'Garden Wing' }, 'manager');
   ok(cat.status === 201 && cat.body.room_type_count === 0, 'S060: Manager creates a category');
   const dup = await api('POST', '/api/room-categories', { name: ' garden wing ' }, 'admin');
@@ -36,7 +37,8 @@ const S = require('../service');
   const rates = [{ rule_type: 'BASE', rate_amount: 200 }, { rule_type: 'SELECTED_DAY', rate_amount: 260, selected_days: [5, 6] }];
   const body = { category_id: cat.body.category_id, name: 'Garden Loft', max_guests: 3, min_nights: 1, description: 'Loft with garden view', facilities: ['WiFi', 'wifi', 'Air-con'], layout_info: '1 room, 30 sqm',
     photos: [{ url: 'https://example.test/loft-1.jpg', caption: 'Bed' }, { url: '/img/loft-2.jpg', sort_order: 5 }], rates };
-  ok((await api('POST', '/api/room-types', body, 'frontdesk')).status === 403, 'S061: Front Desk cannot create a room type');
+  const fdType = await api('POST', '/api/room-types', { ...body, name: 'Front Desk Loft' }, 'frontdesk');
+  ok(fdType.status === 201 && fdType.body.approval_status === 'PENDING' && (await api('DELETE', `/api/room-types/${fdType.body.room_type_id}`, null, 'frontdesk')).status === 200, 'S061: Front Desk can submit a room type; it waits for approval and can be withdrawn');
   const bad = async (patch, label, field) => { const r = await api('POST', '/api/room-types', { ...body, name: 'Bad ' + label, ...patch }, 'manager'); ok(r.status === 400 && (!field || fieldsOf(r).includes(field)), `S061: ${label} is refused`); };
   await bad({ max_guests: 0 }, '0 maximum guests', 'max_guests');
   await bad({ max_guests: 25 }, '25 maximum guests', 'max_guests');
@@ -96,7 +98,8 @@ const S = require('../service');
   ok((await api('POST', '/api/rooms', { room_type_id: tid, room_number: 'A B' }, 'manager')).status === 400, 'S062: a room number with a space is refused');
   ok((await api('POST', '/api/rooms', { room_type_id: tid, room_number: 'G-2', floor: 500 }, 'manager')).status === 400, 'S062: floor 500 is refused');
   ok((await api('POST', '/api/rooms', { room_type_id: tid, room_number: 'G-2', floor: 1.5 }, 'manager')).status === 400, 'S062: a fractional floor is refused');
-  ok((await api('POST', '/api/rooms', { room_type_id: tid, room_number: 'G-3' }, 'frontdesk')).status === 403, 'S062: Front Desk cannot create rooms');
+  const fdRoom = await api('POST', '/api/rooms', { room_type_id: tid, room_number: 'G-3' }, 'frontdesk');
+  ok(fdRoom.status === 201 && (await api('DELETE', `/api/rooms/${fdRoom.body.room_id}`, null, 'frontdesk')).status === 200, 'S062: Front Desk can add and remove a room (catalog.manage is for every role)');
   ok((await api('POST', '/api/rooms', { room_type_id: tid, room_number: 'G-4' }, 'badmin')).status === 400, 'S062: another property\'s room type cannot be used');
   const g2 = await api('POST', '/api/rooms', { room_type_id: tid, room_number: 'G-2' }, 'manager');
   ok(g2.status === 201 && g2.body.floor === null, 'S062: the floor is optional');
@@ -226,7 +229,8 @@ const S = require('../service');
 
   // ================= S069 add-ons =================
   const ao = body => api('POST', '/api/add-ons', { name: 'Extra bed', description: 'Rollaway bed', pricing_unit: 'PER_NIGHT', unit_price: 30, ...body }, 'manager');
-  ok((await api('POST', '/api/add-ons', { name: 'Extra bed', unit_price: 30 }, 'frontdesk')).status === 403, 'S069: Front Desk cannot create add-ons');
+  const fdAdd = await api('POST', '/api/add-ons', { name: 'Late check-out', unit_price: 20 }, 'frontdesk');
+  ok(fdAdd.status === 201 && fdAdd.body.approval_status === 'PENDING' && (await api('DELETE', `/api/add-ons/${fdAdd.body.add_on_id}`, null, 'frontdesk')).status === 200, 'S069: Front Desk can submit an add-on; it waits for approval and can be withdrawn');
   const a1 = await ao({});
   ok(a1.status === 201 && a1.body.approval_status === 'PENDING' && a1.body.unit_price === 30, 'S069: an add-on starts PENDING');
   ok((await ao({ name: 'EXTRA BED' })).status === 409, 'S069: a duplicate name is refused ignoring case');

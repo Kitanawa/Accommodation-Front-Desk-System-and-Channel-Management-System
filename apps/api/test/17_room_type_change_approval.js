@@ -10,7 +10,8 @@ const { ok, summary, boot, api, tok } = require('./helpers');
   const inbox = async () => (await api('GET', '/api/approvals?kind=ROOM_TYPE', null, AD)).body;
 
   // ---------- submit ----------
-  ok((await api('PATCH', `/api/room-types/${id}`, { name: 'Lake View Loft' }, FD)).status === 403, 'Front Desk cannot change a room type');
+  const fdp = await api('PATCH', `/api/room-types/${id}`, { name: 'Lake View Loft' }, FD);
+  ok(fdp.status === 200 && fdp.body.name === type.name && (await api('GET', `/api/room-types/${id}`, null, AD)).body.pending_changes.name === 'Lake View Loft', 'Front Desk can ask for a room type change; it waits for approval');
   const p1 = await api('PATCH', `/api/room-types/${id}`, { name: 'Lake View Loft' }, MG);
   ok(p1.status === 200 && p1.body.name === type.name && p1.body.pending_changes && p1.body.pending_changes.name === 'Lake View Loft', 'a new name waits for approval: the room type keeps its approved name');
   ok((await list(FD)).find(x => x.room_type_id === id).name === type.name && !('pending_changes' in (await list(FD)).find(x => x.room_type_id === id)), 'Front Desk still sees the approved name and no waiting change');

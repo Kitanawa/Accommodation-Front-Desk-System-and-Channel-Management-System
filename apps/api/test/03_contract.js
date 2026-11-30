@@ -44,7 +44,7 @@ const shapeOk = (r) => {
     ['id that is not a UUID',             () => api('GET', '/api/reservations/123', null, 'frontdesk'),                              400, 'VALIDATION_ERROR'],
     ['unknown reservation',               () => api('GET', '/api/reservations/00000000-0000-4000-8000-000000000000', null, 'frontdesk'), 404, 'NOT_FOUND'],
     ['unknown endpoint',                  () => api('GET', '/api/nothing-here', null, 'frontdesk'),                                  404, 'NOT_FOUND'],
-    ['role not allowed',                  () => api('POST', '/api/add-ons', {}, 'frontdesk'),                                         403, 'FORBIDDEN'],
+    ['role not allowed',                  () => api('PATCH', '/api/settings', {}, 'frontdesk'),                                         403, 'FORBIDDEN'],
     ['Manager cannot approve',            () => api('POST', '/api/rates/00000000-0000-4000-8000-000000000000/approve', null, 'manager'), 403, 'FORBIDDEN'],
     ['bad reservation fields',            () => api('POST', '/api/reservations', { check_in: 'tomorrow', total_guests: 0 }, 'frontdesk'), 400, 'VALIDATION_ERROR'],
     ['bad payment fields',                () => api('POST', '/api/reservations/00000000-0000-4000-8000-000000000000/payments', { amount: -5 }, 'frontdesk'), 400, 'VALIDATION_ERROR'],

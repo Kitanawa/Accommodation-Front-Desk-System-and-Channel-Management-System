@@ -40,7 +40,7 @@ npm start
 ## Known limits and assumptions
 - One room per reservation (a booking for several rooms has to be several reservations).
 - One tax rate per property. At 16% the amounts can differ by 1 sen from a client that rounds SST and service charge separately.
-- Every role, Front Desk included, can submit price changes (`rates.submit`); an Administrator, or a Manager with `can_approve_rates`, approves them. An approved rate rule cannot be deleted, only revised.
+- Every role, Front Desk included, can submit price changes and manage room types and rooms (`rates.manage`, `catalog.manage`, team decision); an Administrator, or a Manager with `can_approve_rates`, approves them. An approved rate rule cannot be deleted, only revised.
 - Add-on endpoints exist (`/api/add-ons`, approval needed); the staff web app has no screen for them.
 - Not stored: planner stop-sell dates, inventory blocks by date, room notes.
 - No payment gateway chosen (the webhook format is an assumption); e-mail is only queued.

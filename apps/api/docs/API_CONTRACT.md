@@ -79,13 +79,12 @@ Every endpoint is checked on the server (SRS section 4). Hiding a button in the 
 | `users.manage_any` | Create / edit any staff account and role | Yes | - | - |
 | `users.manage_frontdesk` | Create / edit Front Desk accounts | Yes | Front Desk only | - |
 | `catalog.view` | See room categories, room types, rooms | Yes | Yes | Yes |
-| `catalog.manage` | Manage room categories and types (M09) | Yes | Yes | - |
+| `catalog.manage` | Manage room categories and types (M09) | Yes | Yes | Yes |
 | `stock.view` | See room stock | Yes | Yes | Yes |
 | `stock.manage` | Manage room stock (M09) | Yes | Yes | - |
 | `rates.view_approved` | See approved rates | Yes | Yes | Yes |
 | `rates.view_all` | See pending rates too | Yes | Yes | - |
-| `rates.submit` | Submit a room rate or a rate change for approval | Yes | Yes | Yes |
-| `rates.manage` | Withdraw a waiting rate; create / edit add-ons | Yes | Yes | - |
+| `rates.manage` | Create / edit rates and add-ons (they wait for approval) | Yes | Yes | Yes |
 | `rates.approve` | Approve rates | Yes | only if enabled | - |
 | `reservations.manage` | Search availability; create, edit, cancel reservations | Yes | Yes | Yes |
 | `stay.operate` | Assign rooms, check in, check out, change room status | Yes | Yes | Yes |
@@ -232,14 +231,14 @@ POST /api/reservations          (Authorization: Bearer q3...)
 |---|---|---|---|
 | `GET /api/room-types` | All roles | Implemented | Room types of my property. Front Desk sees APPROVED types only; Administrator and Manager also see PENDING ones. |
 | `GET /api/room-types/{id}` | All roles | Implemented | One room type with its rates and rooms (Front Desk sees approved rates only). |
-| `POST /api/room-types` | Administrator, Manager | Implemented | S067: submit a room type together with its rates. Everything starts PENDING; the type cannot be sold until approved. |
-| `PATCH /api/room-types/{id}` | Administrator, Manager | Implemented | Change room type details (name, category, guests, description, facilities, photos...). On an APPROVED room type the change waits for approval like a rate change: the approved details stay in force, the waiting values are returned in pending_changes (Administrator and Manager only), and an Administrator, or a Manager who may approve rates, decides it in the approval inbox (kind ROOM_TYPE). Sending the current value again takes a waiting value back. A room type that is still PENDING changes at once. |
+| `POST /api/room-types` | All roles | Implemented | S067: submit a room type together with its rates. Everything starts PENDING; the type cannot be sold until approved. |
+| `PATCH /api/room-types/{id}` | All roles | Implemented | Change room type details (name, category, guests, description, facilities, photos...). On an APPROVED room type the change waits for approval like a rate change: the approved details stay in force, the waiting values are returned in pending_changes (Administrator and Manager only), and an Administrator, or a Manager who may approve rates, decides it in the approval inbox (kind ROOM_TYPE). Sending the current value again takes a waiting value back. A room type that is still PENDING changes at once. |
 | `POST /api/room-types/{id}/approve` | Administrator; Manager only if can_approve_rates | Implemented | S067: approve a PENDING room type and its pending rates in one step (needs a pending Base Rate), or approve the waiting change to an approved room type. |
-| `DELETE /api/room-types/{id}` | Administrator, Manager | Implemented | Withdraw a room type that is still PENDING and has no reservations (its rates and rooms go with it). |
+| `DELETE /api/room-types/{id}` | All roles | Implemented | Withdraw a room type that is still PENDING and has no reservations (its rates and rooms go with it). |
 
 **`GET /api/room-types/{id}`** returns 200 `RoomTypeDetail`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`.
 
-**`POST /api/room-types`** returns 201 `RoomTypeSubmitted`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `CONFLICT`.
+**`POST /api/room-types`** returns 201 `RoomTypeSubmitted`. Errors: `VALIDATION_ERROR`, `CONFLICT`.
 
 | Body fields | Type | Required | Notes |
 |---|---|---|---|
@@ -253,7 +252,7 @@ POST /api/reservations          (Authorization: Bearer q3...)
 | `layout_info` | string | No | Up to 500 characters. |
 | `rates` | RateInput[] | No | If given, exactly one BASE rate is required. Same rules as POST /api/rates. |
 
-**`PATCH /api/room-types/{id}`** returns 200 `RoomType`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`.
+**`PATCH /api/room-types/{id}`** returns 200 `RoomType`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`.
 
 | Body fields | Type | Required | Notes |
 |---|---|---|---|
@@ -268,30 +267,30 @@ POST /api/reservations          (Authorization: Bearer q3...)
 
 **`POST /api/room-types/{id}/approve`** returns 200 `RoomTypeApproved`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`.
 
-**`DELETE /api/room-types/{id}`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`.
+**`DELETE /api/room-types/{id}`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `INVALID_STATE`.
 
 ### Room categories
 
 | Endpoint | Who | Status | What it does |
 |---|---|---|---|
 | `GET /api/room-categories` | All roles | Implemented | Room categories with the number of room types in each. |
-| `POST /api/room-categories` | Administrator, Manager | Implemented | S060: create a room category. The name must be unique ignoring upper/lower case. |
-| `PATCH /api/room-categories/{id}` | Administrator, Manager | Implemented | Rename a room category. |
-| `DELETE /api/room-categories/{id}` | Administrator, Manager | Implemented | Delete an empty room category. |
+| `POST /api/room-categories` | All roles | Implemented | S060: create a room category. The name must be unique ignoring upper/lower case. |
+| `PATCH /api/room-categories/{id}` | All roles | Implemented | Rename a room category. |
+| `DELETE /api/room-categories/{id}` | All roles | Implemented | Delete an empty room category. |
 
-**`POST /api/room-categories`** returns 201 `RoomCategory`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `CONFLICT`.
-
-| Body fields | Type | Required | Notes |
-|---|---|---|---|
-| `name` | string | Yes | 2 to 80 characters. |
-
-**`PATCH /api/room-categories/{id}`** returns 200 JSON. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`.
+**`POST /api/room-categories`** returns 201 `RoomCategory`. Errors: `VALIDATION_ERROR`, `CONFLICT`.
 
 | Body fields | Type | Required | Notes |
 |---|---|---|---|
 | `name` | string | Yes | 2 to 80 characters. |
 
-**`DELETE /api/room-categories/{id}`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`.
+**`PATCH /api/room-categories/{id}`** returns 200 JSON. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`.
+
+| Body fields | Type | Required | Notes |
+|---|---|---|---|
+| `name` | string | Yes | 2 to 80 characters. |
+
+**`DELETE /api/room-categories/{id}`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `INVALID_STATE`.
 
 ### Reservations
 
@@ -912,12 +911,12 @@ POST /api/reservations          (Authorization: Bearer q3...)
 | Endpoint | Who | Status | What it does |
 |---|---|---|---|
 | `GET /api/rooms` | All roles | Implemented | All rooms of my property with their floor and status. |
-| `POST /api/rooms` | Administrator, Manager | Implemented | S062: add a physical room. The room number is unique ignoring upper/lower case. |
-| `PATCH /api/rooms/{id}` | Administrator, Manager | Implemented | Change a room number, floor or room type. The type cannot change while the room is assigned to a confirmed or in-house reservation. |
-| `DELETE /api/rooms/{id}` | Administrator, Manager | Implemented | Delete a room that has never been used for a stay. |
+| `POST /api/rooms` | All roles | Implemented | S062: add a physical room. The room number is unique ignoring upper/lower case. |
+| `PATCH /api/rooms/{id}` | All roles | Implemented | Change a room number, floor or room type. The type cannot change while the room is assigned to a confirmed or in-house reservation. |
+| `DELETE /api/rooms/{id}` | All roles | Implemented | Delete a room that has never been used for a stay. |
 | `PATCH /api/rooms/{id}/status` | All roles | Implemented | Change a room status. OCCUPIED is set by check-in only. |
 
-**`POST /api/rooms`** returns 201 `RoomCreated`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `CONFLICT`.
+**`POST /api/rooms`** returns 201 `RoomCreated`. Errors: `VALIDATION_ERROR`, `CONFLICT`.
 
 | Body fields | Type | Required | Notes |
 |---|---|---|---|
@@ -925,7 +924,7 @@ POST /api/reservations          (Authorization: Bearer q3...)
 | `room_number` | string | Yes | 1 to 10 letters, digits or hyphens. |
 | `floor` | int | No | -5 to 200. |
 
-**`PATCH /api/rooms/{id}`** returns 200 `RoomUpdated`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `INVALID_STATE`.
+**`PATCH /api/rooms/{id}`** returns 200 `RoomUpdated`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`, `INVALID_STATE`.
 
 | Body fields | Type | Required | Notes |
 |---|---|---|---|
@@ -933,7 +932,7 @@ POST /api/reservations          (Authorization: Bearer q3...)
 | `floor` | int | No | null removes the floor. |
 | `room_type_id` | UUID | No |  |
 
-**`DELETE /api/rooms/{id}`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`.
+**`DELETE /api/rooms/{id}`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `INVALID_STATE`.
 
 **`PATCH /api/rooms/{id}/status`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `INVALID_STATE`.
 
@@ -949,7 +948,7 @@ POST /api/reservations          (Authorization: Bearer q3...)
 | `POST /api/rates` | All roles | Implemented | Create a rate rule (Front Desk: for an APPROVED room type only). It starts as PENDING and has no effect until approved. |
 | `POST /api/rates/{id}/approve` | Administrator; Manager only if can_approve_rates | Implemented | Approve a PENDING rate. Administrator, or a Manager whose can_approve_rates is true. Approving a change (S068) ends the rate it replaces from its effective date. |
 | `POST /api/rates/{id}/revise` | All roles | Implemented | S068: change an approved rate. The new rate waits as PENDING; the approved rate stays in force until the change is approved and its effective date arrives. |
-| `DELETE /api/rates/{id}` | Administrator, Manager | Implemented | Withdraw a PENDING rate or change. An approved rate cannot be deleted. |
+| `DELETE /api/rates/{id}` | All roles | Implemented | Withdraw a PENDING rate or change. An approved rate cannot be deleted. |
 | `GET /api/rates/preview` | All roles | Implemented | S066: nightly price for a stay (check-out night not counted), using approved rates only. Administrator and Manager also see the other rules that matched each night and nights that tie. |
 
 **`POST /api/rates`** returns 201 `RateCreated`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`.
@@ -977,7 +976,7 @@ POST /api/reservations          (Authorization: Bearer q3...)
 | `priority` | int | No | 0 to 100. |
 | `currency_code` | string | No | If sent, must be the property currency. |
 
-**`DELETE /api/rates/{id}`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`.
+**`DELETE /api/rates/{id}`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `INVALID_STATE`.
 
 **`GET /api/rates/preview`** returns 200 `RatePreview`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`.
 
@@ -992,12 +991,12 @@ POST /api/reservations          (Authorization: Bearer q3...)
 | Endpoint | Who | Status | What it does |
 |---|---|---|---|
 | `GET /api/add-ons` | All roles | Implemented | Add-ons. Front Desk sees approved, active add-ons only; Administrator and Manager see all, with any pending new price. |
-| `POST /api/add-ons` | Administrator, Manager | Implemented | Create an add-on. It starts PENDING and cannot be charged until approved. |
-| `PATCH /api/add-ons/{id}` | Administrator, Manager | Implemented | Change an add-on. On an approved add-on a new unit_price waits as pending_unit_price; the approved price stays until it is approved. |
+| `POST /api/add-ons` | All roles | Implemented | Create an add-on. It starts PENDING and cannot be charged until approved. |
+| `PATCH /api/add-ons/{id}` | All roles | Implemented | Change an add-on. On an approved add-on a new unit_price waits as pending_unit_price; the approved price stays until it is approved. |
 | `POST /api/add-ons/{id}/approve` | Administrator; Manager only if can_approve_rates | Implemented | Approve a new add-on, or its pending new price. Independent of room type approval. |
-| `DELETE /api/add-ons/{id}` | Administrator, Manager | Implemented | Withdraw an add-on that is still PENDING. An approved add-on is switched off with is_active=false. |
+| `DELETE /api/add-ons/{id}` | All roles | Implemented | Withdraw an add-on that is still PENDING. An approved add-on is switched off with is_active=false. |
 
-**`POST /api/add-ons`** returns 201 `AddOn`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `CONFLICT`.
+**`POST /api/add-ons`** returns 201 `AddOn`. Errors: `VALIDATION_ERROR`, `CONFLICT`.
 
 | Body fields | Type | Required | Notes |
 |---|---|---|---|
@@ -1007,7 +1006,7 @@ POST /api/reservations          (Authorization: Bearer q3...)
 | `unit_price` | number | Yes | 0 to 9,999,999.99, up to 2 decimals. |
 | `is_active` | bool | No |  |
 
-**`PATCH /api/add-ons/{id}`** returns 200 `AddOn`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`.
+**`PATCH /api/add-ons/{id}`** returns 200 `AddOn`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`.
 
 | Body fields | Type | Required | Notes |
 |---|---|---|---|
@@ -1019,7 +1018,7 @@ POST /api/reservations          (Authorization: Bearer q3...)
 
 **`POST /api/add-ons/{id}/approve`** returns 200 `AddOn`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`.
 
-**`DELETE /api/add-ons/{id}`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`.
+**`DELETE /api/add-ons/{id}`** returns 200 `Ok`. Errors: `VALIDATION_ERROR`, `NOT_FOUND`, `INVALID_STATE`.
 
 ### Audit
 
@@ -1176,4 +1175,4 @@ Please confirm or change these in review; each one is easy to change before the 
 | 0.9 | Staff web app server mode and guest accounts (migrations 008 and 009): `GET /api/frontdesk/state`, guest profiles (`/api/guests`), property name, logo and contact in `/api/settings`, room moves for guests already in the house, guest accounts for the booking website (`/api/public/account/...`). Nothing removed or renamed. |
 | 0.10 | Room type changes need approval (migration 010): `PATCH /api/room-types/{id}` on an approved room type now stores the change as waiting (`pending_changes` on `RoomType`, `pending_at`) instead of applying it; it is decided in the approval inbox (kind ROOM_TYPE, `details.is_change`). Before, details changed at once. No endpoint removed or renamed. |
 | 0.11 | Cleaning records (migration 011): a cleaning task has `priority` (NORMAL or HIGH), `done_by_name` and `completion_note`; new `GET /api/housekeeping/rooms/{roomId}/history` lists the finished cleans of a room; new `PATCH /api/housekeeping/tasks/{id}` changes notes or priority of an open task; `complete` takes an optional `note`; the task list filters by `priority`. The front desk state adds `priority`, `lastCleanedAt` and `lastCleanedBy` to each cleaning entry. No endpoint removed or renamed. |
-| 0.12 | New permission `rates.submit` (all roles): Front Desk may submit room rates (`POST /api/rates`, `POST /api/rates/{id}/revise`). They stay PENDING until an Administrator, or a Manager with `can_approve_rates`, approves them. `/api/staff` accepts `can_approve_rates` with the rules of `/api/users`; `rateRequest.submittedBy` in the state names the person who asked. |
+| 0.12 | Team decision: every role, Front Desk included, has `catalog.manage` and `rates.manage`. Front Desk may submit rates and rate changes (`POST /api/rates`, `POST /api/rates/{id}/revise`) and manage room categories, types and rooms; new rates stay PENDING until an Administrator, or a Manager with `can_approve_rates`, approves them. Front Desk cannot add a rate to a room type that is not approved yet. `/api/staff` accepts `can_approve_rates` with the rules of `/api/users`; `rateRequest.submittedBy` in the state names the person who asked. |
