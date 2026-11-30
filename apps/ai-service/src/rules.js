@@ -80,7 +80,7 @@ export function parseRules(message, roomTypeNames = [], tdy = today()) {
 
   const dates = extractDates(message, tdy);
   if (dates) { req.from = dates.from; req.to = dates.to; }
-  req.wants_booking = /\b(book|reserve|block)\b/.test(t);
+  req.wants_booking = /\b(book|reserve|block)\b|\b(make|create|add|new)\s+(?:a\s+|an\s+)?(?:new\s+)?(?:booking|reservation)\b/.test(t);
 
   // --- intent ---
   if (taskFields(message, req)) req.intent = 'room_task';
@@ -91,15 +91,23 @@ export function parseRules(message, roomTypeNames = [], tdy = today()) {
   else if (/\bextend|extension|stay (longer|until)\b/.test(t) && req.booking_ref) req.intent = 'extend_check';
   else if (/\b(72|three days|3 days)\b|\bon hold\b|\bhold\b|auto.?confirm/.test(t)) req.intent = 'hold_72h';
   else if (/\b(unpaid|not paid|outstanding|balance|owe|haven'?t paid|has not paid)\b/.test(t)) req.intent = 'unpaid';
-  else if (/\b(arriv|check.?in).*today|today.*(arriv|check.?in)|arrivals/.test(t)) req.intent = 'arrivals';
-  else if (/\b(depart|check.?out).*today|today.*(depart|check.?out)|departures/.test(t)) req.intent = 'departures';
+  else if (/\b(today['’]?s?|daily|morning)\s+(summary|briefing|brief|overview|report)\b|\b(summary|briefing|overview)\s+(for|of)\s+today\b|\bwhat['’]?s happening today\b/.test(t)) req.intent = 'daily_summary';
+  else if (/\boccupancy\b|\bhow (full|busy) (are we|is it|is the (hotel|property))\b|\bhow many rooms (are |is )?(occupied|booked|taken|sold)\b/.test(t)) req.intent = 'occupancy';
+  else if (!req.room_number && /\brooms?\b.*\b(to be cleaned|to clean|need(?:s)? (?:cleaning|to be cleaned)|dirty)\b|\bdirty rooms?\b|\bcleaning (list|today)\b|\bwhat needs cleaning\b/.test(t)) req.intent = 'rooms_to_clean';
+  else if (/\b(arriv|check.?in).*today|today.*(arriv|check.?in)|arrivals|\barriv\w*.*\b(tomorrow|yesterday)\b|\b(tomorrow|yesterday)\b.*\barriv\w*|\b(who|what)\b.*\barriv(?:es|ing|e)\b/.test(t)) req.intent = 'arrivals';
+  else if (/\b(depart|check.?out).*today|today.*(depart|check.?out)|departures|\bdepart\w*.*\b(tomorrow|yesterday)\b|\b(tomorrow|yesterday)\b.*\bdepart\w*|\b(who|what)\b.*\b(?:depart(?:s|ing)?|leav(?:es|ing|e))\b/.test(t)) req.intent = 'departures';
   else if (req.room_number && /\b(who|occupied|staying|in room)\b/.test(t)) req.intent = 'room_occupant';
   else if (/\b(paid|payment status)\b/.test(t) && /\b(has|did|is)\b/.test(t)) req.intent = 'booking_lookup';
-  else if (/\b(booking|bookings|reservation)s?\b.*\b(for|of|by|under)\b/.test(t) || req.booking_ref) req.intent = 'booking_lookup';
+  else if ((/\b(booking|bookings|reservation)s?\b.*\b(for|of|by|under)\b/.test(t) && !(req.wants_booking && req.from && req.to)) || req.booking_ref) req.intent = 'booking_lookup';
+  else if (!(req.from && req.to) && /\b(who|which guests?|list of guests?)\b.*\b(staying|in.?house|checked.?in|in the (hotel|property))\b|\bin.?house\b|\bcurrent guests?\b|\bguests? (currently|right now)\b/.test(t)) req.intent = 'in_house';
   else if (req.from && req.to) req.intent = 'availability';
   else if (/\b(how many (people|guests|persons)|capacity|can .* fit|max(imum)? (guests|occupancy)|sleeps?)\b/.test(t)) req.intent = 'room_info';
   else if (/\b(available|availability|rooms? left|how many)\b/.test(t)) req.intent = 'availability';
 
+  if ((req.intent === 'arrivals' || req.intent === 'departures') && !req.from) {
+    if (/\btomorrow\b/.test(t)) { req.from = addDays(tdy, 1); req.to = addDays(tdy, 2); }
+    else if (/\byesterday\b/.test(t)) { req.from = addDays(tdy, -1); req.to = tdy; }
+  }
   if (req.intent === 'booking_lookup' && !req.booking_ref) {
     const name = message.match(/(?:[Ff]or|[Oo]f|[Bb]y|[Uu]nder|[Hh]as|[Dd]id|[Ii]s)\s+(?:mr\.?|mrs\.?|ms\.?|mdm\.?)?\s*([A-Z][\w'.-]+(?:\s+[A-Z][\w'.-]+)*)/);
     if (name) req.guest_name = name[1].trim();

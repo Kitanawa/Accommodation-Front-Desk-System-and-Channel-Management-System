@@ -82,7 +82,8 @@ export default function App({user,onSignOut,onUserUpdate}) {
     if(action?.type==='set_room_task'&&action.room){setPageState('Housekeeping');setAssistTask(action);return}
     if(action?.type!=='select_stay'||!action.from||!action.to)return
     const type=action.room_type?rooms.find(r=>r.name===action.room_type):null
-    newBooking({from:action.from,to:action.to,roomType:type?.id})
+    const guestName=typeof action.guest_name==='string'?action.guest_name.trim().slice(0,100):''
+    newBooking({from:action.from,to:action.to,roomType:type?.id,guest:guestName?{name:guestName}:undefined})
   }
   return <div className={`app ${sidebarOpen?'nav-open':'nav-closed'}`}>
     {mobileNav&&sidebarOpen&&<button className="nav-backdrop" tabIndex={-1} aria-hidden="true" onClick={()=>setSidebarOpen(false)}/>}<aside id="fds-navigation" ref={sidebarRef} className="sidebar" role={mobileNav&&sidebarOpen?'dialog':undefined} aria-modal={mobileNav&&sidebarOpen?true:undefined} aria-label="Main menu">{mobileNav&&<button className="nav-close" aria-label="Close menu" onClick={()=>setSidebarOpen(false)}>×</button>}<div className="brand">{settings.logoDataUrl?<img className="sidebar-logo" src={settings.logoDataUrl} alt={`${settings.propertyName} logo`}/>:<span className="brand-icon">M</span>}<div>MIRI<span>PROPERTY OPERATIONS</span></div></div><nav>{['Dashboard','Reservations','Room Planner','Housekeeping','Folio & Billing','Guests','Reports','Settings','Staff','Profile'].filter(item=>item!=='Staff'||canManageStaff).map((item,i)=><button key={item} className={page===item?'active':''} onClick={()=>setPage(item)}><span>{['◫','▤','▦','◇','¤','◎','▥','⚙','▤','◎'][i]}</span>{item}</button>)}</nav><div className="hotel"><strong>{settings.propertyName}</strong><span>Front desk workspace</span><div className="online">● Staff online</div></div></aside>
