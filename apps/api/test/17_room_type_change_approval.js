@@ -16,7 +16,9 @@ const { ok, summary, boot, api, tok } = require('./helpers');
   ok(p1.status === 200 && p1.body.name === type.name && p1.body.pending_changes && p1.body.pending_changes.name === 'Lake View Loft', 'a new name waits for approval: the room type keeps its approved name');
   ok((await list(FD)).find(x => x.room_type_id === id).name === type.name && !('pending_changes' in (await list(FD)).find(x => x.room_type_id === id)), 'Front Desk still sees the approved name and no waiting change');
   const st = (await api('GET', '/api/frontdesk/state', null, FD)).body.rooms.find(r => r.id === id);
-  ok(st.name === type.name && st.publication === 'Published' && st.detailRequest && st.detailRequest.changes.name === 'Lake View Loft' && st.detailRequest.status === 'Pending Approval', 'the front desk state shows the waiting change beside the approved name');
+  ok(st.publication === 'Pending Approval' && st.name === type.name && /Name: .+ → Lake View Loft/.test(st.pricing.remark) && st.detailRequest && st.detailRequest.changes.name === 'Lake View Loft' && st.detailRequest.previous.name === type.name && st.detailRequest.status === 'Pending Approval', 'the web app lists the change under Approvals > Room Types; the name stays the approved one everywhere and the request is shown in the Base Rate remark');
+  ok(st.submittedBy === 'Manager' || st.submittedBy.length > 0, 'the web app state says who asked for the change');
+  ok((await api('GET', `/api/room-types/${id}`, null, FD)).body.name === type.name, 'the API itself still gives the approved name');
   const p2 = await api('PATCH', `/api/room-types/${id}`, { max_guests: 5 }, MG);
   ok(p2.status === 200 && p2.body.pending_changes.name === 'Lake View Loft' && p2.body.pending_changes.max_guests === 5, 'a second change is added to the waiting request');
 
@@ -71,6 +73,18 @@ const { ok, summary, boot, api, tok } = require('./helpers');
   const ap2 = await api('POST', `/api/room-types/${id}/approve`, null, AD);
   ok(clash.status === 201 && ap2.status === 409 && code(ap2) === 'INVALID_STATE' && (await api('GET', `/api/room-types/${id}`, null, AD)).body.name === 'Lake View Loft', 'if another room type took the name while the change was waiting, approval is refused and nothing changes');
   await api('POST', `/api/approvals/ROOM_TYPE/${id}/reject`, { reason: 'Name taken' }, AD);
+
+  // ---------- the web app's own buttons: Approve & Publish and Reject on Approvals > Room Types ----------
+  await api('PATCH', `/api/room-types/${id}`, { facilities: ['Balcony', 'Bathtub'] }, FD);
+  let ws = (await api('GET', '/api/frontdesk/state', null, AD)).body.rooms.find(r => r.id === id);
+  ok(ws.publication === 'Pending Approval' && ws.facilities !== 'Balcony, Bathtub' && ws.pricing.remark.includes('Facilities:') && ws.pricing.remark.includes('Balcony, Bathtub'), 'a facilities change shows as waiting; the approved facilities stay in force and the request is in the remark');
+  const wr = await api("POST", `/api/approvals/ROOM_TYPE/${id}/reject`, { reason: "Rejected" }, AD);
+  ws = (await api('GET', '/api/frontdesk/state', null, AD)).body.rooms.find(r => r.id === id);
+  ok(wr.status === 200 && ws.publication === 'Published' && ws.name === 'Lake View Loft' && !ws.detailRequest && (await api('GET', `/api/room-types/${id}`, null, AD)).body.approval_status === 'APPROVED', 'Reject (as the web app sends it) drops the change; the room type stays published with its approved details');
+  await api('PATCH', `/api/room-types/${id}`, { max_guests: 3, name: 'Lake View Loft Plus' }, FD);
+  const wa = await api('POST', `/api/room-types/${id}/approve`, null, AD);
+  ws = (await api('GET', '/api/frontdesk/state', null, AD)).body.rooms.find(r => r.id === id);
+  ok(wa.status === 200 && ws.publication === 'Published' && ws.name === 'Lake View Loft Plus' && ws.guests === 3 && !ws.detailRequest, 'Approve & Publish (as the web app sends it) applies the change and the room type is published again');
 
   // ---------- a new room type is still being set up: details change at once ----------
   const np = await api('POST', '/api/room-types', { ...body, name: 'Brand New Suite' }, MG);

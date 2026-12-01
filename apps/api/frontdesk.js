@@ -11,8 +11,8 @@ module.exports = function mountFrontdesk(app, { getDb, auth, need, wrap }) {
     const [prop] = await db.q('select p.name, p.address, p.currency_code, s.check_in_time::text, s.contact_email, s.contact_phone, s.logo_data_url, s.tax_name, s.tax_rate_pct::float8 tax_rate_pct from properties p left join property_settings s using(property_id) where p.property_id=$1', [pid]);
 
     // ---- rooms: room types, their physical rooms and rates
-    const types = await db.q(`select t.room_type_id, t.name, c.name category, t.max_guests, t.min_nights, t.description, t.facilities, t.approval_status, t.pending_changes, t.pending_at::text pending_at
-      from room_types t join room_categories c using(category_id) where c.property_id=$1 order by t.name`, [pid]);
+    const types = await db.q(`select t.room_type_id, t.name, c.name category, t.max_guests, t.min_nights, t.description, t.facilities, t.approval_status, t.pending_changes, t.pending_at::text pending_at, pu.full_name pending_by_name
+      from room_types t join room_categories c using(category_id) left join users pu on pu.user_id=t.pending_by where c.property_id=$1 order by t.name`, [pid]);
     const cats = await db.q('select category_id, name from room_categories where property_id=$1', [pid]);
     const rms = await db.q(`select r.room_id, r.room_type_id, r.room_number, r.floor, r.status_id from rooms r join room_types t using(room_type_id) join room_categories c using(category_id) where c.property_id=$1 order by r.room_number`, [pid]);
     const rates = await db.q(`select rr.rate_rule_id, rr.room_type_id, rr.rule_type, rr.rate_amount::float8 rate_amount, rr.date_from::text date_from, rr.date_to::text date_to, rr.selected_days, rr.specific_date::text specific_date,
@@ -42,8 +42,13 @@ module.exports = function mountFrontdesk(app, { getDb, auth, need, wrap }) {
         const after = [...approved.filter(x => !replaced.has(x.rate_rule_id)), ...pending];
         rateRequest = { pricing: pricingOf(after), previous: pricing, status: 'Pending Approval', submittedBy: (askedBy.find(a => pending.some(x => x.rate_rule_id === a.rate_rule_id)) || {}).full_name || '', submittedAt: pending[0].created_at, changeReason: '', ruleIds: pending.map(x => x.rate_rule_id) };
       }
-      // a change to the name or details of an approved room type waits for approval; the approved details above stay in force
+      // A change to the name or details of an approved room type waits for approval. The web app has no screen for such a change, so the room type is
+      // reported as 'Pending Approval': it then appears in Approvals > Room Types, where Approve calls POST /api/room-types/:id/approve (applies the
+      // change) and Reject calls POST /api/approvals/ROOM_TYPE/:id/reject (drops it). The name and details everywhere else (dashboard, lists, forms)
+      // stay the approved ones; the requested change is written into pricing.remark, which the review panel shows next to the Base Rate.
+      // While it waits the web app treats the type as unpublished (not offered for new bookings there); the API and the booking engine still sell it.
       let detailRequest = null;
+      const shown = { name: t.name, category: t.category, guests: t.max_guests, note: t.description || '', facilities: Array.isArray(t.facilities) ? t.facilities.join(', ') : (t.facilities || '') };
       if (!typePending && t.pending_changes && Object.keys(t.pending_changes).length) {
         const ch = t.pending_changes, o = {};
         if ('name' in ch) o.name = ch.name;
@@ -51,11 +56,14 @@ module.exports = function mountFrontdesk(app, { getDb, auth, need, wrap }) {
         if ('max_guests' in ch) o.guests = ch.max_guests;
         if ('description' in ch) o.note = ch.description || '';
         if ('facilities' in ch) o.facilities = Array.isArray(ch.facilities) ? ch.facilities.join(', ') : '';
-        detailRequest = { changes: o, status: 'Pending Approval', submittedAt: t.pending_at };
+        detailRequest = { changes: o, previous: Object.fromEntries(Object.keys(o).map(k => [k, shown[k]])), status: 'Pending Approval', submittedBy: t.pending_by_name || '', submittedAt: t.pending_at };
+        const label = { name: 'Name', category: 'Category', guests: 'Max guests', note: 'Inclusions', facilities: 'Facilities' }, v = x => (x === '' || x == null ? '(none)' : x);
+        pricing.remark = 'Requested change: ' + Object.keys(o).map(k => `${label[k]}: ${v(shown[k])} → ${v(o[k])}`).join('; ') + (detailRequest.submittedBy ? ` (by ${detailRequest.submittedBy})` : '');
       }
       const units = rms.filter(r => r.room_type_id === t.room_type_id).map(r => ({ id: r.room_number, roomId: r.room_id, floor: r.floor == null ? '' : String(r.floor), notes: '' }));
-      return { id: t.room_type_id, name: t.name, category: t.category, guests: t.max_guests, rate: pricing.baseRate, stock: units.length, units,
-        note: t.description || '', facilities: Array.isArray(t.facilities) ? t.facilities.join(', ') : (t.facilities || ''), publication: typePending ? 'Pending Approval' : 'Published',
+      return { id: t.room_type_id, name: shown.name, category: shown.category, guests: shown.guests, rate: pricing.baseRate, stock: units.length, units,
+        note: shown.note, facilities: shown.facilities, publication: typePending || detailRequest ? 'Pending Approval' : 'Published',
+        ...(detailRequest ? { submittedBy: detailRequest.submittedBy } : {}),
         pricing, ...(rateRequest ? { rateRequest } : {}), ...(detailRequest ? { detailRequest } : {}) };
     });
 
